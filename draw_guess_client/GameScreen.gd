@@ -219,6 +219,13 @@ func _on_submission_progress(submitted: int, total: int):
 
 # --- ФИНАЛЬНЫЙ АЛЬБОМ (SHOWCASE) ---
 
+@onready var chain_scroll = $ShowcasePhase/ChainScroll
+@onready var summary_box = $ShowcasePhase/SummaryBox
+@onready var summary_label = $ShowcasePhase/SummaryBox/SummaryLabel
+
+var visible_steps_count: int = 1 # Сколько шагов текущей цепочки уже открыто
+var is_showing_summary: bool = false # Показываем ли финальное сравнение "Было -> Стало"
+
 func _on_game_over(chains_dict: Dictionary):
 	is_timer_running = false
 	choose_phase.visible = false
@@ -226,20 +233,43 @@ func _on_game_over(chains_dict: Dictionary):
 	draw_phase.visible = false
 	waiting_phase.visible = false
 	showcase_phase.visible = true
-	phase_title.text = "ИТОГИ РАУНДА"
+	phase_title.text = "РАЗБОР ЦЕПОЧЕК"
 	progress_label.text = ""
 
 	all_chains.clear()
 	for owner_id in chains_dict.keys():
 		all_chains.append(chains_dict[owner_id])
+
 	current_chain_idx = 0
+	visible_steps_count = 1
+	is_showing_summary = false
 	_render_current_chain()
 
 func _show_next_chain():
 	if all_chains.size() == 0:
 		return
-	current_chain_idx = (current_chain_idx + 1) % all_chains.size()
-	_render_current_chain()
+
+	var chain: Array = all_chains[current_chain_idx]
+
+	# 1. Если открыты ещё не все шаги цепочки — открываем следующий рисунок или подпись
+	if visible_steps_count < chain.size():
+		visible_steps_count += 1
+		_render_current_chain()
+		# Автопрокрутка списка вниз к новому элементу
+		await get_tree().process_frame
+		chain_scroll.scroll_vertical = int(chain_scroll.get_v_scroll_bar().max_value)
+
+	# 2. Если цепочка открыта полностью, но итог "От чего к чему" ещё не показан — показываем его
+	elif not is_showing_summary:
+		is_showing_summary = true
+		_render_current_chain()
+
+	# 3. Если итог уже посмотрели — переходим к следующей цепочке
+	else:
+		current_chain_idx = (current_chain_idx + 1) % all_chains.size()
+		visible_steps_count = 1
+		is_showing_summary = false
+		_render_current_chain()
 
 func _render_current_chain():
 	for child in chain_list.get_children():
@@ -250,21 +280,57 @@ func _render_current_chain():
 
 	var chain: Array = all_chains[current_chain_idx]
 	var first_author = chain[0].get("author", "Игрок") if chain.size() > 0 else "Игрок"
-	showcase_header.text = "Альбом %d из %d (Начал: %s)" % [current_chain_idx + 1, all_chains.size(), first_author]
+	showcase_header.text = "Цепочка %d из %d (Начал: %s)" % [current_chain_idx + 1, all_chains.size(), first_author]
 
-	for step in chain:
+	# Режим итогового сравнения: "Исходная фраза --> Финальная фраза"
+	if is_showing_summary:
+		chain_scroll.visible = false
+		summary_box.visible = true
+
+		var start_phrase = str(chain[0].get("content", ""))
+		var end_phrase = start_phrase
+		# Ищем последнюю текстовую догадку в цепочке
+		for i in range(chain.size() - 1, -1, -1):
+			if chain[i].get("type") == "text":
+				end_phrase = str(chain[i].get("content", ""))
+				break
+
+		summary_label.text = "Было:\n«%s»\n\n⬇️\n\nСтало:\n«%s»" % [start_phrase, end_phrase]
+
+		if current_chain_idx + 1 < all_chains.size():
+			next_chain_btn.text = "Следующая цепочка ->"
+		else:
+			next_chain_btn.text = "К первой цепочке ↻"
+		return
+
+	# Режим пошагового показа рисунков и подписей
+	chain_scroll.visible = true
+	summary_box.visible = false
+
+	for i in range(min(visible_steps_count, chain.size())):
+		var step = chain[i]
 		var card = VBoxContainer.new()
 		var author_lbl = Label.new()
-		author_lbl.text = "✍️ " + str(step.get("author", "")) + ":"
+		author_lbl.add_theme_color_override("font_color", Color("#4A4A4A"))
+
+		if i == 0:
+			author_lbl.text = "🎯 Исходная фраза (%s):" % str(step.get("author", ""))
+		elif step.get("type") == "image":
+			author_lbl.text = "🎨 Рисунок (%s):" % str(step.get("author", ""))
+		else:
+			author_lbl.text = "💬 Догадка (%s):" % str(step.get("author", ""))
+
 		card.add_child(author_lbl)
 
 		if step.get("type") == "text":
 			var text_lbl = Label.new()
+			text_lbl.add_theme_color_override("font_color", Color("#1A1A1A"))
+			text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			text_lbl.text = "«%s»" % str(step.get("content", ""))
 			card.add_child(text_lbl)
 		elif step.get("type") == "image":
 			var tex_rect = TextureRect.new()
-			tex_rect.custom_minimum_size = Vector2(400, 300)
+			tex_rect.custom_minimum_size = Vector2(420, 315)
 			tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			tex_rect.texture = _base64_to_texture(step.get("content", ""))
@@ -273,6 +339,12 @@ func _render_current_chain():
 		var sep = HSeparator.new()
 		card.add_child(sep)
 		chain_list.add_child(card)
+
+	# Обновляем текст на кнопке внизу
+	if visible_steps_count < chain.size():
+		next_chain_btn.text = "Показать дальше (%d/%d) ->" % [visible_steps_count, chain.size()]
+	else:
+		next_chain_btn.text = "Показать итог: Было -> Стало ✨"
 
 func _base64_to_texture(base64_str: String) -> ImageTexture:
 	if base64_str == "":
