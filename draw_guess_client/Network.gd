@@ -1,7 +1,7 @@
 extends Node
 
 const API_URL = "https://draw-and-guess-czre.onrender.com"
-const WS_URL = "wss://https://onrender.com"
+const WS_URL = "wss://draw-and-guess-czre.onrender.com"
 
 signal auth_success(user_data)
 signal auth_failed(error_msg)
