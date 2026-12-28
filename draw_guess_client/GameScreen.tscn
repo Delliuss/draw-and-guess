@@ -58,7 +58,6 @@ layout_mode = 2
 layout_mode = 2
 
 [node name="GuessPhase" type="CenterContainer" parent="." unique_id=608037056]
-visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -71,7 +70,7 @@ layout_mode = 2
 
 [node name="DrawingPreview" type="TextureRect" parent="GuessPhase/VBox" unique_id=1960426823]
 custom_minimum_size = Vector2(480, 360)
-custom_maximum_size = Vector2(0, 0)
+propagate_maximum_size = true
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
