@@ -1,11 +1,121 @@
-extends ColorRect
+extends Control
 
+class_name DrawingCanvas
 
-# Called when the node enters the scene tree for the first time.
-func _ready() -> void:
-	pass # Replace with function body.
+# Настройки кисти
+var brush_color: Color = Color.BLACK
+var brush_size: float = 6.0
+var is_eraser: bool = false
 
+# Модификаторы режима "Телефон"
+var mod_invisible_ink: bool = false
+var mod_limited_ink: bool = false
+var mod_blind_mode: bool = false
 
-# Called every frame. 'delta' is the elapsed time since the previous frame.
-func _process(delta: float) -> void:
-	pass
+var max_ink: float = 3000.0 # Запас пикселей длины линии
+var current_ink: float = 3000.0
+
+# Хранилище штрихов: [{"points": PackedVector2Array, "color": Color, "size": float, "time": float}]
+var strokes: Array = []
+var current_stroke: Dictionary = {}
+var is_drawing: bool = false
+
+signal ink_changed(ratio: float)
+
+func _ready():
+	# Ограничиваем отрисовку границами холста
+	clip_contents = true
+
+func _process(_delta):
+	# Для модификатора "Невидимые чернила" перерисовываем холст каждый кадр, чтобы линии плавно исчезали
+	if mod_invisible_ink and strokes.size() > 0:
+		queue_redraw()
+
+func _gui_input(event: InputEvent):
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			if mod_limited_ink and current_ink <= 0:
+				return
+			is_drawing = true
+			current_stroke = {
+				"points": PackedVector2Array([event.position]),
+				"color": Color.WHITE if is_eraser else brush_color,
+				"size": brush_size * 2.0 if is_eraser else brush_size,
+				"time": Time.get_ticks_msec() / 1000.0
+			}
+			strokes.append(current_stroke)
+			queue_redraw()
+		else:
+			is_drawing = false
+
+	elif event is InputEventMouseMotion and is_drawing:
+		if mod_limited_ink and current_ink <= 0:
+			is_drawing = false
+			return
+		var pts: PackedVector2Array = current_stroke["points"]
+		var last_pt = pts[pts.size() - 1]
+		var dist = last_pt.distance_to(event.position)
+		if dist > 2.0:
+			pts.append(event.position)
+			current_stroke["points"] = pts
+			current_stroke["time"] = Time.get_ticks_msec() / 1000.0
+			if mod_limited_ink and not is_eraser:
+				current_ink = max(0.0, current_ink - dist)
+				emit_signal("ink_changed", current_ink / max_ink)
+			queue_redraw()
+
+func _draw():
+	# Белый фон листа
+	draw_rect(Rect2(Vector2.ZERO, size), Color.WHITE)
+
+	if mod_blind_mode:
+		return # В слепом режиме холст остаётся белым до конца раунда
+
+	var now = Time.get_ticks_msec() / 1000.0
+	for stroke in strokes:
+		var col: Color = stroke["color"]
+		if mod_invisible_ink:
+			var age = now - stroke["time"]
+			if age > 1.2:
+				continue
+			col.a = clamp(1.0 - (age / 1.2), 0.0, 1.0)
+
+		var pts: PackedVector2Array = stroke["points"]
+		var sz: float = stroke["size"]
+		if pts.size() == 1:
+			draw_circle(pts[0], sz * 0.5, col)
+		elif pts.size() > 1:
+			draw_polyline(pts, col, sz, true)
+
+func undo():
+	if strokes.size() > 0:
+		strokes.pop_back()
+		queue_redraw()
+
+func clear_canvas():
+	strokes.clear()
+	current_ink = max_ink
+	emit_signal("ink_changed", 1.0)
+	queue_redraw()
+
+# Экспорт рисунка в Base64 PNG для отправки на сервер
+func export_to_base64() -> String:
+	# Временно отключаем невидимость и слепой режим, чтобы на сервер ушёл полный рисунок
+	var prev_inv = mod_invisible_ink
+	var prev_blind = mod_blind_mode
+	mod_invisible_ink = false
+	mod_blind_mode = false
+	queue_redraw()
+
+	await RenderingServer.frame_post_draw
+
+	var vp_img: Image = get_viewport().get_texture().get_image()
+	var rect = get_global_rect()
+	var cropped: Image = vp_img.get_region(Rect2i(rect.position, rect.size))
+	cropped.resize(640, 480, Image.INTERPOLATE_BILINEAR)
+
+	mod_invisible_ink = prev_inv
+	mod_blind_mode = prev_blind
+
+	var png_buffer: PackedByteArray = cropped.save_png_to_buffer()
+	return Marshalls.raw_to_base64(png_buffer)
