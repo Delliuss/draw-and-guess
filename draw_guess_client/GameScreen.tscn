@@ -1,0 +1,200 @@
+[gd_scene format=3 uid="uid://hi8ua4rvellc"]
+
+[ext_resource type="Script" uid="uid://bjgs1y1rjib3v" path="res://GameScreen.gd" id="1_mnua3"]
+[ext_resource type="Script" uid="uid://b8ane3c0lsh4o" path="res://DrawingCanvas.gd" id="1_vau7r"]
+
+[node name="GameScreen" type="Control" unique_id=697668810]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_mnua3")
+
+[node name="TopBar" type="HBoxContainer" parent="." unique_id=1814566407]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 60.0
+grow_horizontal = 2
+
+[node name="PhaseTitle" type="Label" parent="TopBar" unique_id=2000394473]
+layout_mode = 2
+text = "НАРИСУЙТЕ СЛОВО"
+
+[node name="TimerBar" type="ProgressBar" parent="TopBar" unique_id=2005711097]
+layout_mode = 2
+size_flags_horizontal = 3
+show_percentage = false
+
+[node name="ProgressLabel" type="Label" parent="TopBar" unique_id=2063586024]
+layout_mode = 2
+text = "Сдали:"
+
+[node name="ChoosePhrasePhase" type="CenterContainer" parent="." unique_id=80897085]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="ChoosePhrasePhase" unique_id=1415263948]
+layout_mode = 2
+
+[node name="ChooseHint" type="Label" parent="ChoosePhrasePhase/VBox" unique_id=1051359044]
+layout_mode = 2
+text = "Выбери одну из фраз для рисования:"
+
+[node name="ChoiceBtn1" type="Button" parent="ChoosePhrasePhase/VBox" unique_id=4588563]
+layout_mode = 2
+
+[node name="ChoiceBtn2" type="Button" parent="ChoosePhrasePhase/VBox" unique_id=444394902]
+layout_mode = 2
+
+[node name="ChoiceBtn3" type="Button" parent="ChoosePhrasePhase/VBox" unique_id=1562869785]
+layout_mode = 2
+
+[node name="GuessPhase" type="CenterContainer" parent="." unique_id=608037056]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="GuessPhase" unique_id=1570092060]
+layout_mode = 2
+
+[node name="DrawingPreview" type="TextureRect" parent="GuessPhase/VBox" unique_id=1960426823]
+custom_minimum_size = Vector2(480, 360)
+custom_maximum_size = Vector2(0, 0)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PromptHint" type="Label" parent="GuessPhase/VBox" unique_id=413222972]
+layout_mode = 2
+text = "Что происходит на картинке?"
+
+[node name="WordInput" type="LineEdit" parent="GuessPhase/VBox" unique_id=851622178]
+layout_mode = 2
+text = "Опиши рисунок..."
+
+[node name="SubmitWordBtn" type="Button" parent="GuessPhase/VBox" unique_id=1421544959]
+layout_mode = 2
+text = "Готово"
+
+[node name="DrawPhase" type="VBoxContainer" parent="." unique_id=840335213]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="WordToDrawLabel" type="Label" parent="DrawPhase" unique_id=2110865968]
+layout_mode = 2
+text = "Загаданная фраза: ..."
+horizontal_alignment = 1
+
+[node name="CenterArea" type="HBoxContainer" parent="DrawPhase" unique_id=2008348552]
+layout_mode = 2
+
+[node name="ToolsPanel" type="VBoxContainer" parent="DrawPhase/CenterArea" unique_id=974348552]
+layout_mode = 2
+
+[node name="PaletteGrid" type="GridContainer" parent="DrawPhase/CenterArea/ToolsPanel" unique_id=1795092956]
+layout_mode = 2
+columns = 2
+
+[node name="SizeSmallBtn" type="Button" parent="DrawPhase/CenterArea/ToolsPanel" unique_id=841000534]
+layout_mode = 2
+text = "S"
+
+[node name="SizeMedBtn" type="Button" parent="DrawPhase/CenterArea/ToolsPanel" unique_id=1092299495]
+layout_mode = 2
+text = "M"
+
+[node name="SizeLargeBtn" type="Button" parent="DrawPhase/CenterArea/ToolsPanel" unique_id=857085651]
+layout_mode = 2
+text = "L"
+
+[node name="EraserBtn" type="Button" parent="DrawPhase/CenterArea/ToolsPanel" unique_id=864339619]
+layout_mode = 2
+text = "Ластик"
+
+[node name="UndoBtn" type="Button" parent="DrawPhase/CenterArea/ToolsPanel" unique_id=1355130829]
+layout_mode = 2
+text = "Отмена"
+
+[node name="ClearBtn" type="Button" parent="DrawPhase/CenterArea/ToolsPanel" unique_id=1740098850]
+layout_mode = 2
+text = "Очистить"
+
+[node name="CanvasHolder" type="CenterContainer" parent="DrawPhase/CenterArea" unique_id=1970127678]
+layout_mode = 2
+
+[node name="DrawingCanvas" type="Control" parent="DrawPhase/CenterArea/CanvasHolder" unique_id=925229839]
+custom_minimum_size = Vector2(640, 480)
+layout_mode = 2
+script = ExtResource("1_vau7r")
+
+[node name="BottomBar" type="HBoxContainer" parent="DrawPhase" unique_id=1697523438]
+layout_mode = 2
+
+[node name="InkBar" type="ProgressBar" parent="DrawPhase/BottomBar" unique_id=431613527]
+visible = false
+custom_minimum_size = Vector2(200, 24)
+layout_mode = 2
+
+[node name="SubmitDrawBtn" type="Button" parent="DrawPhase/BottomBar" unique_id=1446374439]
+layout_mode = 2
+text = "Готово"
+
+[node name="WaitingPhase" type="CenterContainer" parent="." unique_id=1616157690]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="WaitLabel" type="Label" parent="WaitingPhase" unique_id=1847235239]
+layout_mode = 2
+text = "Ждём остальных игроков..."
+
+[node name="ShowcasePhase" type="VBoxContainer" parent="." unique_id=596651796]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ShowcaseHeader" type="Label" parent="ShowcasePhase" unique_id=1399803742]
+layout_mode = 2
+text = "АЛЬБОМ ИГРОКА: ..."
+
+[node name="ChainScroll" type="ScrollContainer" parent="ShowcasePhase" unique_id=1018277409]
+layout_mode = 2
+
+[node name="ChainList" type="VBoxContainer" parent="ShowcasePhase/ChainScroll" unique_id=963611805]
+layout_mode = 2
+
+[node name="NavButtons" type="HBoxContainer" parent="ShowcasePhase" unique_id=1974468362]
+layout_mode = 2
+
+[node name="NextChainBtn" type="Button" parent="ShowcasePhase/NavButtons" unique_id=1031200926]
+layout_mode = 2
+text = "Следующий альбом ->"
+
+[node name="BackToLobbyBtn" type="Button" parent="ShowcasePhase/NavButtons" unique_id=1840884266]
+layout_mode = 2
+text = "В главное меню"

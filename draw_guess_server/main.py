@@ -65,24 +65,37 @@ async def login(data: AuthRequest, db: AsyncSession = Depends(get_db)):
     return AuthResponse(user_id=user.id, username=user.username, avatar_id=user.avatar_id)
 
 # --- Игровая логика комнат (Режим Телефон) ---
+SILLY_PHRASES = [
+    "Скрипучая дверь", "Взрыв на фоне заката", "Бег Наруто", "Лунная тень",
+    "Грустный пельмень в джакузи", "Кот-программист уронил прод", "Голубь-культурист",
+    "Пингвин на скейтборде в пустыне", "Бабушка паркурит через забор",
+    "Кактус обнимает воздушный шарик", "Скелет пьёт молоко через трубочку",
+    "Таракан в смокинге", "Енот ворует вай-фай", "Спящий вулкан в носках",
+    "Капибара в горячих источниках", "Утка-детектив ищет улики",
+    "Холодильник убегает от диеты", "Рыба на велосипеде", "Дракон чихает конфетти",
+    "НЛО похищает корову, но она тяжёлая", "Снеговик в сауне", "Мопс в костюме балерины",
+    "Чайник закипает от злости", "Бобёр строит небоскрёб", "Страус спрятал голову в бетон"
+]
+
 class Room:
     def __init__(self, code: str, host_id: str):
         self.code = code
         self.host_id = host_id
-        self.players: Dict[str, dict] = {} # player_id -> {"ws": WebSocket, "name": str, "avatar": int}
-        self.state = "LOBBY" # LOBBY, WRITE_WORD, DRAW, GUESS, SHOWCASE
+        self.players: Dict[str, dict] = {}
+        self.state = "LOBBY" # LOBBY, CHOOSE_PHRASE, DRAW, GUESS, SHOWCASE
         self.settings = {
+            "choose_time": 15,
             "draw_time": 60,
             "guess_time": 30,
-            "start_mode": "custom", 
             "invisible_ink": False,
             "limited_ink": False,
             "no_eraser": False,
             "blind_mode": False
         }
-        self.chains: Dict[str, List[dict]] = {} # owner_id -> список шагов
+        self.player_order: List[str] = [] # Рандомный порядок передачи цепочек
+        self.chains: Dict[str, List[dict]] = {}
         self.turn_submissions: Dict[str, dict] = {}
-        self.current_round = 0
+        self.current_step = 0 # Номер круга (от 0 до N-1)
 
     async def broadcast(self, message: dict):
         for p in self.players.values():
@@ -115,8 +128,12 @@ async def websocket_endpoint(websocket: WebSocket, room_code: str, player_id: st
         await websocket.close(code=4004)
         return
 
-    await websocket.accept()
     room = rooms[room_code]
+    if len(room.players) >= 8 and player_id not in room.players:
+        await websocket.close(code=4003) # Комната заполнена (макс. 8 игроков)
+        return
+
+    await websocket.accept()
     room.players[player_id] = {"ws": websocket, "name": username, "avatar": avatar_id}
 
     await room.broadcast({
@@ -138,20 +155,39 @@ async def websocket_endpoint(websocket: WebSocket, room_code: str, player_id: st
                     "settings": room.settings
                 })
 
-            # Старт игры
+            # Старт игры (проверка: от 3 до 8 игроков)
             elif action == "start_game" and player_id == room.host_id:
-                player_ids = list(room.players.keys())
-                room.chains = {pid: [] for pid in player_ids}
-                room.current_round = 0
-                room.turn_submissions.clear()
-                room.state = "WRITE_WORD"
-                await room.broadcast({
-                    "type": "phase_change",
-                    "phase": room.state,
-                    "settings": room.settings
-                })
+                n = len(room.players)
+                if n < 3 or n > 8:
+                    await websocket.send_json({
+                        "type": "error_msg",
+                        "message": "Для игры нужно от 3 до 8 игроков!"
+                    })
+                    continue
 
-            # Игрок отправил слово или рисунок 
+                # Перемешиваем игроков случайным образом для случайной цепочки передач
+                room.player_order = list(room.players.keys())
+                random.shuffle(room.player_order)
+
+                room.chains = {pid: [] for pid in room.player_order}
+                room.current_step = 0
+                room.turn_submissions.clear()
+                room.state = "CHOOSE_PHRASE"
+
+                # Раздаём каждому по 3 уникальные рандомные фразы
+                pool = SILLY_PHRASES.copy()
+                random.shuffle(pool)
+                for idx, pid in enumerate(room.player_order):
+                    choices = pool[idx * 3 : (idx + 1) * 3]
+                    if len(choices) < 3:
+                        choices = random.sample(SILLY_PHRASES, 3)
+                    await room.players[pid]["ws"].send_json({
+                        "type": "phase_change",
+                        "phase": "CHOOSE_PHRASE",
+                        "prompt": {"choices": choices},
+                        "settings": room.settings
+                    })
+
             elif action == "submit_turn":
                 room.turn_submissions[player_id] = {
                     "author": username,
@@ -159,43 +195,65 @@ async def websocket_endpoint(websocket: WebSocket, room_code: str, player_id: st
                     "content": data.get("content")
                 }
 
-                # Уведомляем всех, сколько игроков уже сдали ход
                 await room.broadcast({
                     "type": "submission_progress",
                     "submitted": len(room.turn_submissions),
-                    "total": len(room.players)
+                    "total": len(room.player_order)
                 })
 
-                # Если все сдали — сдвигаем цепочки по кругу
-                if len(room.turn_submissions) >= len(room.players):
-                    player_ids = list(room.players.keys())
-                    n = len(player_ids)
+                if len(room.turn_submissions) >= len(room.player_order):
+                    n = len(room.player_order)
 
-                    for idx, pid in enumerate(player_ids):
-                        # Вычисляем, чьей цепочке принадлежит текущий ход игрока
-                        chain_owner = player_ids[(idx - room.current_round) % n]
+                    # Записываем сданный результат каждого игрока в ту цепочку, с которой он сейчас работал
+                    for idx, pid in enumerate(room.player_order):
+                        chain_owner = room.player_order[(idx - room.current_step) % n]
                         room.chains[chain_owner].append(room.turn_submissions[pid])
 
                     room.turn_submissions.clear()
-                    room.current_round += 1
 
-                    # Если число раундов равно числу игроков — игра окончена, показываем альбомы
-                    if room.current_round >= n:
-                        room.state = "SHOWCASE"
-                        await room.broadcast({
-                            "type": "game_over",
-                            "chains": room.chains
-                        })
-                    else:
-                        # Чередуем фазы: после текста идет рисование, после рисунка — отгадывание
-                        room.state = "DRAW" if room.state in ["WRITE_WORD", "GUESS"] else "GUESS"
-                        for idx, pid in enumerate(player_ids):
-                            # Берем цепочку от предыдущего игрока
-                            target_chain_owner = player_ids[(idx - room.current_round) % n]
+                    # 1. круг 0
+                    if room.state == "CHOOSE_PHRASE":
+                        room.state = "DRAW"
+                        for idx, pid in enumerate(room.player_order):
+                            last_entry = room.chains[pid][-1]
+                            await room.players[pid]["ws"].send_json({
+                                "type": "phase_change",
+                                "phase": "DRAW",
+                                "prompt": last_entry,
+                                "settings": room.settings
+                            })
+
+                    # 2. проверяем, прошли ли все N кругов
+                    elif room.state == "DRAW":
+                        room.current_step += 1
+                        if room.current_step >= n:
+                            room.state = "SHOWCASE"
+                            await room.broadcast({
+                                "type": "game_over",
+                                "chains": room.chains
+                            })
+                        else:
+                            # Передаём картинку следующему игроку по случайному кругу для угадывания
+                            room.state = "GUESS"
+                            for idx, pid in enumerate(room.player_order):
+                                target_chain_owner = room.player_order[(idx - room.current_step) % n]
+                                last_entry = room.chains[target_chain_owner][-1]
+                                await room.players[pid]["ws"].send_json({
+                                    "type": "phase_change",
+                                    "phase": "GUESS",
+                                    "prompt": last_entry,
+                                    "settings": room.settings
+                                })
+
+                    # 3. Все угадали чужую картинку 
+                    elif room.state == "GUESS":
+                        room.state = "DRAW"
+                        for idx, pid in enumerate(room.player_order):
+                            target_chain_owner = room.player_order[(idx - room.current_step) % n]
                             last_entry = room.chains[target_chain_owner][-1]
                             await room.players[pid]["ws"].send_json({
                                 "type": "phase_change",
-                                "phase": room.state,
+                                "phase": "DRAW",
                                 "prompt": last_entry,
                                 "settings": room.settings
                             })
@@ -213,3 +271,4 @@ async def websocket_endpoint(websocket: WebSocket, room_code: str, player_id: st
                 "players": room.get_player_list(),
                 "settings": room.settings
             })
+

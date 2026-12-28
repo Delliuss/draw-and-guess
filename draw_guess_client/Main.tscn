@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" uid="uid://ddx4ntdh14t86" path="res://Assets/67.jpeg" id="5_20pc6"]
 [ext_resource type="Texture2D" uid="uid://bb4603gtsiebd" path="res://Assets/Пупси.jpeg" id="6_5vvyt"]
 [ext_resource type="Texture2D" uid="uid://b1ayf5ww1pcqw" path="res://Assets/ня.jpeg" id="7_c6i3y"]
+[ext_resource type="PackedScene" uid="uid://hi8ua4rvellc" path="res://GameScreen.tscn" id="8_trn2v"]
 
 [node name="Main" type="Control" unique_id=302112126]
 layout_mode = 3
@@ -171,11 +172,5 @@ text = "Слепой режим"
 layout_mode = 2
 text = "НАЧАТЬ ИГРУ"
 
-[node name="GameScreen" type="Control" parent="." unique_id=176137827]
-visible = false
+[node name="GameScreen" parent="." unique_id=697668810 instance=ExtResource("8_trn2v")]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
