@@ -351,6 +351,6 @@ func _base64_to_texture(base64_str: String) -> ImageTexture:
 		return null
 	var raw = Marshalls.base64_to_raw(base64_str)
 	var img = Image.new()
-	if img.load_png_from_buffer(raw) == OK:
+	if img.load_jpg_from_buffer(raw) == OK:
 		return ImageTexture.create_from_image(img)
 	return null

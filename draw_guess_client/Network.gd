@@ -83,8 +83,11 @@ func _on_auth_response(code: int, body_str: String):
 
 # --- WEBSOCKET ЛОББИ И ИГРА ---
 
+
 func connect_to_room(room_code: String):
 	current_room = room_code.to_upper()
+	ws.inbound_buffer_size = 16777216 # 16 МБ
+	ws.outbound_buffer_size = 16777216 # 16 МБ
 	var url = "%s/ws/%s/%d/%s/%d" % [WS_URL, current_room, user_id, username.uri_encode(), avatar_id]
 	ws.connect_to_url(url)
 

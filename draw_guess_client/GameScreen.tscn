@@ -58,6 +58,7 @@ layout_mode = 2
 layout_mode = 2
 
 [node name="GuessPhase" type="CenterContainer" parent="." unique_id=608037056]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -103,6 +104,7 @@ horizontal_alignment = 1
 
 [node name="CenterArea" type="HBoxContainer" parent="DrawPhase" unique_id=2008348552]
 layout_mode = 2
+size_flags_vertical = 3
 
 [node name="ToolsPanel" type="VBoxContainer" parent="DrawPhase/CenterArea" unique_id=974348552]
 layout_mode = 2
@@ -137,6 +139,7 @@ text = "Очистить"
 
 [node name="CanvasHolder" type="CenterContainer" parent="DrawPhase/CenterArea" unique_id=1970127678]
 layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="DrawingCanvas" type="Control" parent="DrawPhase/CenterArea/CanvasHolder" unique_id=925229839]
 custom_minimum_size = Vector2(640, 480)
@@ -197,3 +200,16 @@ text = "Следующий альбом ->"
 [node name="BackToLobbyBtn" type="Button" parent="ShowcasePhase/NavButtons" unique_id=1840884266]
 layout_mode = 2
 text = "В главное меню"
+
+[node name="SummaryBox" type="CenterContainer" parent="ShowcasePhase" unique_id=1804276187]
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="SummaryLabel" type="Label" parent="ShowcasePhase/SummaryBox" unique_id=754751201]
+custom_minimum_size = Vector2(600, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.101960786, 0.101960786, 0.101960786, 1)
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+autowrap_mode = 3

@@ -117,5 +117,5 @@ func export_to_base64() -> String:
 	mod_invisible_ink = prev_inv
 	mod_blind_mode = prev_blind
 
-	var png_buffer: PackedByteArray = cropped.save_png_to_buffer()
-	return Marshalls.raw_to_base64(png_buffer)
+	var jpg_buffer: PackedByteArray = cropped.save_jpg_to_buffer(0.8)
+	return Marshalls.raw_to_base64(jpg_buffer)
