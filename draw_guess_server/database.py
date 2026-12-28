@@ -4,7 +4,7 @@ from sqlalchemy.orm import declarative_base
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "postgresql+asyncpg://postgres:QXu7jtqTyKnFpqe1@db.kcigdbblywxoyvgrrcam.supabase.co:5432/postgres" 
+    "postgresql+asyncpg://postgres.kcigdbblywxoyvgrrcam:QXu7jtqTyKnFpqe1@aws-0-eu-central-1.pooler.supabase.com:6543/postgres" 
 )
 
 # Автозамена префикса, если облако выдало стандартный postgres:// или postgresql://
