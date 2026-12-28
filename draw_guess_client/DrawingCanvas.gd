@@ -100,27 +100,30 @@ func clear_canvas():
 
 # Экспорт рисунка в Base64 PNG для отправки на сервер
 func export_to_base64() -> String:
-	var prev_inv = mod_invisible_ink
-	var prev_blind = mod_blind_mode
-	mod_invisible_ink = false
-	mod_blind_mode = false
-	queue_redraw()
+	# Создаём изолированный SubViewport ровно под размер текущего холста
+	var svp := SubViewport.new()
+	svp.size = Vector2i(size)
+	svp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	svp.transparent_bg = false
 
+	# Создаём копию нашего холста внутри SubViewport
+	var temp_canvas := DrawingCanvas.new()
+	temp_canvas.size = size
+	temp_canvas.strokes = strokes.duplicate(true)
+	temp_canvas.mod_invisible_ink = false
+	temp_canvas.mod_blind_mode = false
+
+	svp.add_child(temp_canvas)
+	add_child(svp)
+
+	# Ждём один кадр, чтобы SubViewport отрисовал штрихи
 	await RenderingServer.frame_post_draw
 
-	var vp_img: Image = get_viewport().get_texture().get_image()
-	var xform: Transform2D = get_global_transform_with_canvas()
-	var top_left: Vector2 = xform * Vector2.ZERO
-	var bottom_right: Vector2 = xform * size
-	var rect := Rect2i(Vector2i(top_left), Vector2i(bottom_right - top_left))
+	var img: Image = svp.get_texture().get_image()
+	img.resize(640, 480, Image.INTERPOLATE_BILINEAR)
 
-	# Защита от выхода за границы экрана
-	rect = rect.intersection(Rect2i(Vector2i.ZERO, vp_img.get_size()))
-	var cropped: Image = vp_img.get_region(rect)
-	cropped.resize(640, 480, Image.INTERPOLATE_BILINEAR)
+	# Удаляем временные узлы
+	svp.queue_free()
 
-	mod_invisible_ink = prev_inv
-	mod_blind_mode = prev_blind
-
-	var jpg_buffer: PackedByteArray = cropped.save_jpg_to_buffer(0.8)
+	var jpg_buffer: PackedByteArray = img.save_jpg_to_buffer(0.85)
 	return Marshalls.raw_to_base64(jpg_buffer)

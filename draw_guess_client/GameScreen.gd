@@ -300,7 +300,7 @@ func _render_current_chain():
 		if current_chain_idx + 1 < all_chains.size():
 			next_chain_btn.text = "Следующая цепочка ->"
 		else:
-			next_chain_btn.text = "К первой цепочке ↻"
+			next_chain_btn.text = "К первой цепочке <"
 		return
 
 	# Режим пошагового показа рисунков и подписей
