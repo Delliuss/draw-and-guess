@@ -21,6 +21,7 @@ grow_horizontal = 2
 
 [node name="PhaseTitle" type="Label" parent="TopBar" unique_id=2000394473]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.16862746, 0.16862746, 0.16862746, 1)
 text = "НАРИСУЙТЕ СЛОВО"
 
 [node name="TimerBar" type="ProgressBar" parent="TopBar" unique_id=2005711097]
@@ -30,14 +31,16 @@ show_percentage = false
 
 [node name="ProgressLabel" type="Label" parent="TopBar" unique_id=2063586024]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.16862746, 0.16862746, 0.16862746, 1)
 text = "Сдали:"
 
 [node name="ChoosePhrasePhase" type="CenterContainer" parent="." unique_id=80897085]
 visible = false
 layout_mode = 1
-anchors_preset = 15
+anchors_preset = -1
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = 70.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -60,9 +63,10 @@ layout_mode = 2
 [node name="GuessPhase" type="CenterContainer" parent="." unique_id=608037056]
 visible = false
 layout_mode = 1
-anchors_preset = 15
+anchors_preset = -1
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = 70.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -78,6 +82,7 @@ stretch_mode = 5
 
 [node name="PromptHint" type="Label" parent="GuessPhase/VBox" unique_id=413222972]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.16862746, 0.16862746, 0.16862746, 1)
 text = "Что происходит на картинке?"
 
 [node name="WordInput" type="LineEdit" parent="GuessPhase/VBox" unique_id=851622178]
@@ -91,9 +96,10 @@ text = "Готово"
 [node name="DrawPhase" type="VBoxContainer" parent="." unique_id=840335213]
 visible = false
 layout_mode = 1
-anchors_preset = 15
+anchors_preset = -1
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = 70.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -161,9 +167,10 @@ text = "Готово"
 [node name="WaitingPhase" type="CenterContainer" parent="." unique_id=1616157690]
 visible = false
 layout_mode = 1
-anchors_preset = 15
+anchors_preset = -1
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = 70.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -174,21 +181,25 @@ text = "Ждём остальных игроков..."
 [node name="ShowcasePhase" type="VBoxContainer" parent="." unique_id=596651796]
 visible = false
 layout_mode = 1
-anchors_preset = 15
+anchors_preset = -1
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = 70.0
 grow_horizontal = 2
 grow_vertical = 2
 
 [node name="ShowcaseHeader" type="Label" parent="ShowcasePhase" unique_id=1399803742]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.16862746, 0.16862746, 0.16862746, 1)
 text = "АЛЬБОМ ИГРОКА: ..."
 
 [node name="ChainScroll" type="ScrollContainer" parent="ShowcasePhase" unique_id=1018277409]
 layout_mode = 2
+size_flags_vertical = 3
 
 [node name="ChainList" type="VBoxContainer" parent="ShowcasePhase/ChainScroll" unique_id=963611805]
 layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="NavButtons" type="HBoxContainer" parent="ShowcasePhase" unique_id=1974468362]
 layout_mode = 2

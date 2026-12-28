@@ -295,7 +295,7 @@ func _render_current_chain():
 				end_phrase = str(chain[i].get("content", ""))
 				break
 
-		summary_label.text = "Было:\n«%s»\n\n⬇️\n\nСтало:\n«%s»" % [start_phrase, end_phrase]
+		summary_label.text = "Было:\n«%s»\n\n||\n\nСтало:\n«%s»" % [start_phrase, end_phrase]
 
 		if current_chain_idx + 1 < all_chains.size():
 			next_chain_btn.text = "Следующая цепочка ->"
@@ -314,11 +314,11 @@ func _render_current_chain():
 		author_lbl.add_theme_color_override("font_color", Color("#4A4A4A"))
 
 		if i == 0:
-			author_lbl.text = "🎯 Исходная фраза (%s):" % str(step.get("author", ""))
+			author_lbl.text = "Исходная фраза (%s):" % str(step.get("author", ""))
 		elif step.get("type") == "image":
-			author_lbl.text = "🎨 Рисунок (%s):" % str(step.get("author", ""))
+			author_lbl.text = "Рисунок (%s):" % str(step.get("author", ""))
 		else:
-			author_lbl.text = "💬 Догадка (%s):" % str(step.get("author", ""))
+			author_lbl.text = "Догадка (%s):" % str(step.get("author", ""))
 
 		card.add_child(author_lbl)
 

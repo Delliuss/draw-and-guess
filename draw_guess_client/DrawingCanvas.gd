@@ -100,7 +100,6 @@ func clear_canvas():
 
 # Экспорт рисунка в Base64 PNG для отправки на сервер
 func export_to_base64() -> String:
-	# Временно отключаем невидимость и слепой режим, чтобы на сервер ушёл полный рисунок
 	var prev_inv = mod_invisible_ink
 	var prev_blind = mod_blind_mode
 	mod_invisible_ink = false
@@ -110,8 +109,14 @@ func export_to_base64() -> String:
 	await RenderingServer.frame_post_draw
 
 	var vp_img: Image = get_viewport().get_texture().get_image()
-	var rect = get_global_rect()
-	var cropped: Image = vp_img.get_region(Rect2i(rect.position, rect.size))
+	var xform: Transform2D = get_global_transform_with_canvas()
+	var top_left: Vector2 = xform * Vector2.ZERO
+	var bottom_right: Vector2 = xform * size
+	var rect := Rect2i(Vector2i(top_left), Vector2i(bottom_right - top_left))
+
+	# Защита от выхода за границы экрана
+	rect = rect.intersection(Rect2i(Vector2i.ZERO, vp_img.get_size()))
+	var cropped: Image = vp_img.get_region(rect)
 	cropped.resize(640, 480, Image.INTERPOLATE_BILINEAR)
 
 	mod_invisible_ink = prev_inv
