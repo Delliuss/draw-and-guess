@@ -10,6 +10,7 @@ signal lobby_updated(players, settings)
 signal phase_changed(phase, prompt, settings)
 signal submission_progress(submitted, total)
 signal game_over(chains)
+signal vote_result_received(matched, yes_count, total_count)
 
 var user_id: int = -1
 var username: String = ""
@@ -140,6 +141,9 @@ func _handle_ws_message(data: Dictionary):
 			emit_signal("game_over", data)
 		"showcase_sync":
 			emit_signal("showcase_synced", data["chain_idx"], data["step_idx"], data["votes"], data["scores"])
+		"vote_result":
+			emit_signal("vote_result_received", data["matched"], data["yes"], data["total"])
+
 
 
 func showcase_next():

@@ -74,6 +74,7 @@ const PALETTE_COLORS = [
 func _ready():
 	_build_palette()
 	_connect_ui()
+	Network.vote_result_received.connect(_on_vote_result_received)
 	Network.submission_progress.connect(_on_submission_progress)
 	Network.game_over.connect(_on_game_over)
 	Network.showcase_synced.connect(_on_showcase_synced)
@@ -303,6 +304,67 @@ func _render_showcase_slide(chain_idx: int, step_idx: int, votes: Dictionary):
 		guess_text.text = str(guess_step.get("content", ""))
 	else:
 		bottom_sticker.visible = false
+
+func _on_vote_result_received(matched: bool, yes_count: int, total_count: int):
+	votes_count_label.text = "Голосов ЗА: %d из %d" % [yes_count, total_count]
+
+	# Создаём всплывающий баннер поверх экрана
+	var banner = Label.new()
+	banner.text = "СОВПАЛО!" if matched else "НЕ СОВПАЛО!"
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	banner.add_theme_font_size_override("font_size", 64)
+	banner.add_theme_color_override("font_color", Color("#2B9348") if matched else Color("#E63946"))
+	banner.add_theme_color_override("font_outline_color", Color.WHITE)
+	banner.add_theme_constant_override("outline_size", 8)
+
+	banner.set_anchors_preset(Control.PRESET_CENTER)
+	banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	banner.grow_vertical = Control.GROW_DIRECTION_BOTH
+	banner.scale = Vector2(0.1, 0.1)
+	add_child(banner)
+
+	await get_tree().process_frame
+	banner.pivot_offset = banner.size / 2.0
+
+	# Пружинистая анимация появления и плавного исчезновения
+	var tw = create_tween()
+	tw.tween_property(banner, "scale", Vector2(1.15, 1.15), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(banner, "scale", Vector2(1.0, 1.0), 0.15)
+	tw.tween_interval(1.4)
+	tw.tween_property(banner, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(banner.queue_free)
+
+	# Если совпало (>= 50%) — запускаем фейерверк из двух залпов слева и справа
+	if matched:
+		_spawn_firework(Vector2(size.x * 0.25, size.y * 0.45))
+		_spawn_firework(Vector2(size.x * 0.75, size.y * 0.45))
+
+func _spawn_firework(pos: Vector2):
+	var particles = CPUParticles2D.new()
+	particles.position = pos
+	particles.emitting = true
+	particles.one_shot = true
+	particles.explosiveness = 0.95
+	particles.amount = 65
+	particles.lifetime = 1.4
+	particles.spread = 180.0
+	particles.gravity = Vector2(0, 260)
+	particles.initial_velocity_min = 140.0
+	particles.initial_velocity_max = 320.0
+	particles.scale_amount_min = 6.0
+	particles.scale_amount_max = 11.0
+
+	# Разноцветный градиент салюта
+	var grad = Gradient.new()
+	grad.set_color(0, Color("#FFBE0B"))
+	grad.add_point(0.35, Color("#FF006E"))
+	grad.add_point(0.7, Color("#3A86FF"))
+	grad.set_color(1, Color(1, 1, 1, 0))
+	particles.color_ramp = grad
+
+	add_child(particles)
+	get_tree().create_timer(2.0).timeout.connect(particles.queue_free)
 
 func _base64_to_texture(base64_str: String) -> ImageTexture:
 	if base64_str == "":

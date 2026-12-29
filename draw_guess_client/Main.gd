@@ -151,6 +151,8 @@ func _on_room_entered(code: String):
 	_show_screen(lobby_screen)
 
 func _on_lobby_updated(players: Array, settings: Dictionary):
+	if game_screen.visible:
+		_show_screen(lobby_screen)
 	# Очищаем и заново рисуем список игроков
 	for child in players_list.get_children():
 		child.queue_free()

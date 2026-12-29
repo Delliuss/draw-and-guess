@@ -233,7 +233,6 @@ alignment = 1
 [node name="TopSticker" type="HBoxContainer" parent="ShowcasePhase/AlbumSheet/SlideView" unique_id=497324328]
 layout_mode = 2
 theme_override_constants/separation = 10
-alignment = 0
 
 [node name="DrawerAvatar" type="TextureRect" parent="ShowcasePhase/AlbumSheet/SlideView/TopSticker" unique_id=268678239]
 custom_minimum_size = Vector2(40, 40)

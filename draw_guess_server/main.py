@@ -276,17 +276,35 @@ async def websocket_endpoint(websocket: WebSocket, room_code: str, player_id: st
                                 "prompt": room.chains[target_owner][-1],
                                 "settings": room.settings
                             })
-
             # Синхронное перелистывание презентации хостом
             elif action == "showcase_next" and player_id == room.host_id and room.state == "SHOWCASE":
                 chains_list = [room.chains[pid] for pid in room.player_order]
                 current_chain = chains_list[room.showcase_chain_idx]
 
+                # 1. Листаем шаги внутри текущего альбома
                 if room.showcase_step_idx > 0 and room.showcase_step_idx < len(current_chain):
                     room.showcase_step_idx = min(len(current_chain), room.showcase_step_idx + 2)
+                # 2. Альбом досмотрен -> открываем голосование "Верно угадано?" (-1)
                 elif room.showcase_step_idx >= len(current_chain):
                     room.showcase_step_idx = -1
                     room.showcase_votes.clear()
+                # 3. Голосование завершено -> показываем результат с анимацией (-2)
+                elif room.showcase_step_idx == -1:
+                    if len(room.showcase_votes) < len(room.players):
+                        continue # Игнорируем нажатие, пока не проголосовали все
+
+                    room.showcase_step_idx = -2
+                    yes_count = sum(1 for v in room.showcase_votes.values() if v)
+                    total_votes = len(room.showcase_votes)
+                    matched = (total_votes > 0) and (yes_count >= total_votes / 2.0)
+                    await room.broadcast({
+                        "type": "vote_result",
+                        "matched": matched,
+                        "yes": yes_count,
+                        "total": total_votes
+                    })
+                    continue
+                # 4. Результат посмотрели -> переходим к следующему альбому или в лобби
                 else:
                     if room.showcase_chain_idx + 1 < len(chains_list):
                         room.showcase_chain_idx += 1
@@ -337,6 +355,7 @@ async def websocket_endpoint(websocket: WebSocket, room_code: str, player_id: st
                     "votes": room.showcase_votes,
                     "scores": room.scores
                 })
+
      
 
     except WebSocketDisconnect:
