@@ -54,11 +54,9 @@ func _ready():
 func _process(_delta):
 	if OS.get_name() == "Android":
 		var kb_height = DisplayServer.virtual_keyboard_get_height()
-		if kb_height > 0:
-			# Сдвигаем активный экран вверх на половину высоты клавиатуры
-			position.y = -kb_height * 0.45
-		else:
-			position.y = 0
+		var target_y = -kb_height * 0.45 if kb_height > 0 else 0.0
+		auth_screen.position.y = target_y
+		game_screen.position.y = target_y
 
 
 func _setup_options():
@@ -210,9 +208,9 @@ func _on_phase_changed(phase: String, prompt: Dictionary, settings: Dictionary):
 
 
 
-
+#F4EFE6
 # Палитра в духе Draw & Guess
-const COL_BG = Color("#F4EFE6")         # Тёплый бумажный фон
+const COL_BG = Color("000000ff")         # Тёплый бумажный фон
 const COL_CARD = Color("#FFFFFF")       # Белая карточка
 const COL_BORDER = Color("#2D3142")     # Тёмно-графитовая обводка
 const COL_TEXT = Color("#2D3142")       # Читаемый тёмный текст
@@ -249,13 +247,24 @@ func _style_tree(node: Node):
 		node.add_theme_stylebox_override("normal", inp_style)
 		node.add_theme_stylebox_override("focus", inp_style)
 		node.add_theme_color_override("font_color", COL_TEXT)
-		node.add_theme_color_override("caret_color", COL_TEXT) # Тёмный видимый курсор!
+		node.add_theme_color_override("caret_color", COL_TEXT) # Тёмный видимый курсор
 		node.add_theme_color_override("font_placeholder_color", Color("#8D99AE"))
 		node.caret_blink = true
 		# Если в поле вписан обычный текст, очищаем при нажатии
-		node.focus_entered.connect(func():
+		var saved_placeholder: String = node.placeholder_text
+		var clear_hint = func():
+			node.placeholder_text = ""
 			if node.text in ["Никнейм", "Пароль", "Введите текст...", "Опиши рисунок..."]:
 				node.text = ""
+
+		node.focus_entered.connect(clear_hint)
+		node.gui_input.connect(func(event: InputEvent):
+			if (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed):
+				clear_hint.call()
+		)
+		node.focus_exited.connect(func():
+			if node.text == "":
+				node.placeholder_text = saved_placeholder
 		)
 
 	# 4. Чекбоксы (CheckButton)

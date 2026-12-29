@@ -2,6 +2,8 @@ extends Control
 
 class_name DrawingCanvas
 
+var cursor_pos: Vector2 = Vector2(-100, -100)
+
 # Настройки кисти
 var brush_color: Color = Color.BLACK
 var brush_size: float = 6.0
@@ -32,6 +34,18 @@ func _process(_delta):
 		queue_redraw()
 
 func _gui_input(event: InputEvent):
+	# 1. Обновляем координаты прицела кисти (для тача на Android и мыши на ПК/Web)
+	if event is InputEventScreenTouch:
+		cursor_pos = event.position if event.pressed else Vector2(-100, -100)
+		queue_redraw()
+	elif event is InputEventScreenDrag:
+		cursor_pos = event.position
+		queue_redraw()
+	elif event is InputEventMouseMotion or event is InputEventMouseButton:
+		cursor_pos = event.position
+		queue_redraw()
+
+	# 2. Логика самого рисования (остаётся без изменений)
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			if mod_limited_ink and current_ink <= 0:
@@ -64,6 +78,7 @@ func _gui_input(event: InputEvent):
 				emit_signal("ink_changed", current_ink / max_ink)
 			queue_redraw()
 
+
 func _draw():
 	# Белый фон листа
 	draw_rect(Rect2(Vector2.ZERO, size), Color.WHITE)
@@ -86,6 +101,11 @@ func _draw():
 			draw_circle(pts[0], sz * 0.5, col)
 		elif pts.size() > 1:
 			draw_polyline(pts, col, sz, true)
+	# Рисуем видимый прицел кисти на белом листе
+	if cursor_pos.x >= 0 and cursor_pos.y >= 0:
+		var r = brush_size if is_eraser else brush_size * 0.5
+		draw_arc(cursor_pos, max(r, 3.0), 0, TAU, 24, Color("#2D3142"), 1.5, true)
+
 
 func undo():
 	if strokes.size() > 0:
