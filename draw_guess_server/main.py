@@ -191,7 +191,8 @@ async def websocket_endpoint(websocket: WebSocket, room_code: str, player_id: st
             elif action == "submit_turn":
                 room.turn_submissions[player_id] = {
                     "author": username,
-                    "type": data.get("content_type"), # "text" или "image"
+                    "author_avatar": avatar_id,
+                    "type": data.get("content_type"),
                     "content": data.get("content")
                 }
 

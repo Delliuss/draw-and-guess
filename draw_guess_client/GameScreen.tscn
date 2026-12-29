@@ -85,6 +85,12 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.16862746, 0.16862746, 0.16862746, 1)
 text = "Что происходит на картинке?"
 
+[node name="SenderAvatar" type="TextureRect" parent="GuessPhase/VBox" unique_id=1004789971]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
 [node name="WordInput" type="LineEdit" parent="GuessPhase/VBox" unique_id=851622178]
 layout_mode = 2
 text = "Опиши рисунок..."
@@ -102,6 +108,12 @@ anchor_bottom = 1.0
 offset_top = 70.0
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="SenderAvatar" type="TextureRect" parent="DrawPhase" unique_id=1003104934]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
 
 [node name="WordToDrawLabel" type="Label" parent="DrawPhase" unique_id=2110865968]
 layout_mode = 2

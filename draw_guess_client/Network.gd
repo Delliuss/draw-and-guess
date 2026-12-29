@@ -19,6 +19,20 @@ var current_room: String = ""
 var ws := WebSocketPeer.new()
 var is_ws_connected := false
 
+const AVATARS = [
+	preload("res://Assets/67.jpeg"),
+	preload("res://Assets/Абоба.jpeg"),
+	preload("res://Assets/Биба.jpeg"),
+	preload("res://Assets/Боба.jpeg"),
+	preload("res://Assets/ня.jpeg"),
+	preload("res://Assets/Пупси.jpeg")
+]
+
+func get_avatar_texture(id: int) -> Texture2D:
+	if id >= 0 and id < AVATARS.size():
+		return AVATARS[id]
+	return AVATARS[0]
+
 func _process(_delta):
 	if ws.get_ready_state() == WebSocketPeer.STATE_CLOSED:
 		if is_ws_connected:
@@ -83,7 +97,6 @@ func _on_auth_response(code: int, body_str: String):
 
 # --- WEBSOCKET ЛОББИ И ИГРА ---
 
-
 func connect_to_room(room_code: String):
 	current_room = room_code.to_upper()
 	ws.inbound_buffer_size = 16777216 # 16 МБ
@@ -97,6 +110,11 @@ func send_ws(data: Dictionary):
 
 func update_room_settings(settings: Dictionary):
 	send_ws({"action": "update_settings", "settings": settings})
+
+func leave_room():
+	if ws.get_ready_state() != WebSocketPeer.STATE_CLOSED:
+		ws.close()
+	current_room = ""
 
 func start_game():
 	send_ws({"action": "start_game"})

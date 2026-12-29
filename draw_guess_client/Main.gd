@@ -31,7 +31,22 @@ var is_host: bool = false
 var draw_times = [30, 60, 90, 120]
 var guess_times = [10, 15, 20]
 
-func _ready():
+func _ready():	
+	var custom_font = load("res://Assets/Caveat-VariableFont_wght.ttf")
+	if custom_font:
+		var app_theme = Theme.new()
+		app_theme.default_font = custom_font
+		app_theme.default_font_size = 26
+		self.theme = app_theme
+
+	await get_tree().process_frame
+
+	var root = self
+	if root.has_node("Background"):
+		root.get_node("Background").color = COL_BG
+	
+	_style_tree(root)
+
 	_setup_options()
 	_connect_signals()
 	_show_screen(auth_screen)
@@ -53,6 +68,11 @@ func _connect_signals():
 	# Кнопки главного меню
 	$MenuScreen/VBox/CreateRoomBtn.pressed.connect(_on_create_room_pressed)
 	$MenuScreen/VBox/JoinBox/JoinRoomBtn.pressed.connect(_on_join_room_pressed)
+	
+	$LobbyScreen/HBox/LeftColumn/LeaveLobbyBtn.pressed.connect(func():
+		Network.leave_room()
+		_show_screen(menu_screen)
+	)
 
 	# Изменение настроек хостом
 	draw_time_opt.item_selected.connect(func(_idx): _send_settings())
@@ -71,10 +91,15 @@ func _connect_signals():
 	Network.phase_changed.connect(_on_phase_changed)
 
 func _show_screen(target: Control):
-	auth_screen.visible = (target == auth_screen)
-	menu_screen.visible = (target == menu_screen)
-	lobby_screen.visible = (target == lobby_screen)
-	game_screen.visible = (target == game_screen)
+	for scr in [auth_screen, menu_screen, lobby_screen, game_screen]:
+		if scr == target:
+			scr.visible = true
+			scr.modulate.a = 0.0
+			var tw = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			tw.tween_property(scr, "modulate:a", 1.0, 0.25)
+		else:
+			scr.visible = false
+
 
 # --- АВТОРИЗАЦИЯ ---
 
@@ -117,10 +142,21 @@ func _on_lobby_updated(players: Array, settings: Dictionary):
 
 	is_host = false
 	for p in players:
+		var row = HBoxContainer.new()
+		var ava = TextureRect.new()
+		ava.custom_minimum_size = Vector2(36, 36)
+		ava.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ava.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ava.texture = Network.get_avatar_texture(int(p.get("avatar", 0)))
+		row.add_child(ava)
+
 		var lbl = Label.new()
-		var crown = "👑 " if p["is_host"] else "🎨 "
+		var crown = "! " if p["is_host"] else ""
 		lbl.text = crown + p["name"]
-		players_list.add_child(lbl)
+		lbl.add_theme_color_override("font_color", Color("#2D3142"))
+		row.add_child(lbl)
+		players_list.add_child(row)
+
 		if int(p["id"]) == Network.user_id and p["is_host"]:
 			is_host = true
 
@@ -157,3 +193,126 @@ func _on_phase_changed(phase: String, prompt: Dictionary, settings: Dictionary):
 	_show_screen(game_screen)
 	if game_screen.has_method("start_phase"):
 		game_screen.start_phase(phase, prompt, settings)
+
+
+
+
+
+
+
+
+# Палитра в духе Draw & Guess
+const COL_BG = Color("#F4EFE6")         # Тёплый бумажный фон
+const COL_CARD = Color("#FFFFFF")       # Белая карточка
+const COL_BORDER = Color("#2D3142")     # Тёмно-графитовая обводка
+const COL_TEXT = Color("#2D3142")       # Читаемый тёмный текст
+const COL_PRIMARY = Color("#FF6B6B")    # Коралловый акцент (главные кнопки)
+const COL_SECONDARY = Color("#4ECDC4")  # Бирюзовый акцент (второстепенные кнопки)
+const COL_INPUT = Color("#F8F9FA")      # Фон полей ввода
+
+func _style_tree(node: Node):
+	# 1. Текст (Label) — делаем контрастным тёмным
+	if node is Label:
+		node.add_theme_color_override("font_color", COL_TEXT)
+
+	# 2. Карточки (PanelContainer) — белые с толстой рамкой и тенью
+	elif node is PanelContainer:
+		var card_style = StyleBoxFlat.new()
+		card_style.bg_color = COL_CARD
+		card_style.set_corner_radius_all(20)
+		card_style.set_border_width_all(3)
+		card_style.border_color = COL_BORDER
+		card_style.shadow_color = Color(0, 0, 0, 0.12)
+		card_style.shadow_size = 8
+		card_style.shadow_offset = Vector2(0, 5)
+		card_style.set_content_margin_all(28)
+		node.add_theme_stylebox_override("panel", card_style)
+
+	# 3. Поля ввода (LineEdit)
+	elif node is LineEdit:
+		var inp_style = StyleBoxFlat.new()
+		inp_style.bg_color = COL_INPUT
+		inp_style.set_corner_radius_all(12)
+		inp_style.set_border_width_all(2)
+		inp_style.border_color = COL_BORDER
+		inp_style.set_content_margin_all(10)
+		node.add_theme_stylebox_override("normal", inp_style)
+		node.add_theme_stylebox_override("focus", inp_style)
+		node.add_theme_color_override("font_color", COL_TEXT)
+		node.add_theme_color_override("font_placeholder_color", Color("#8D99AE"))
+
+	# 4. Чекбоксы (CheckButton)
+	elif node is CheckButton:
+		node.add_theme_color_override("font_color", COL_TEXT)
+		node.add_theme_color_override("font_hover_color", COL_PRIMARY)
+		node.add_theme_color_override("font_pressed_color", COL_TEXT)
+
+	# 5. Кнопки и выпадающие списки (Button, OptionButton)
+	elif node is Button:
+		# Пропускаем кнопки палитры (у них размер 36x36)
+		if node.custom_minimum_size != Vector2(36, 36):
+			var is_main_btn = node.name in ["LoginBtn", "CreateRoomBtn", "StartGameBtn", "SubmitWordBtn", "SubmitDrawBtn", "NextChainBtn"]
+			var base_col = COL_PRIMARY if is_main_btn else COL_SECONDARY
+			_apply_button_style(node, base_col)
+			_attach_button_animation(node)
+
+	# 6. Полоска таймера (ProgressBar)
+	elif node is ProgressBar:
+		var bg = StyleBoxFlat.new()
+		bg.bg_color = Color("#E0D8C8")
+		bg.set_corner_radius_all(10)
+		var fill = StyleBoxFlat.new()
+		fill.bg_color = COL_PRIMARY
+		fill.set_corner_radius_all(10)
+		node.add_theme_stylebox_override("background", bg)
+		node.add_theme_stylebox_override("fill", fill)
+
+	for child in node.get_children():
+		_style_tree(child)
+
+func _apply_button_style(btn: Button, color: Color):
+	var normal = StyleBoxFlat.new()
+	normal.bg_color = color
+	normal.set_corner_radius_all(14)
+	normal.set_border_width_all(3)
+	normal.border_color = COL_BORDER
+	normal.shadow_color = Color(0, 0, 0, 0.15)
+	normal.shadow_size = 4
+	normal.shadow_offset = Vector2(0, 3)
+	normal.set_content_margin_all(12)
+
+	var hover = normal.duplicate()
+	hover.bg_color = color.lightened(0.12)
+
+	var pressed = normal.duplicate()
+	pressed.bg_color = color.darkened(0.12)
+	pressed.shadow_offset = Vector2(0, 1)
+
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("pressed", pressed)
+	btn.add_theme_color_override("font_color", Color.WHITE)
+	btn.add_theme_color_override("font_hover_color", Color.WHITE)
+	btn.add_theme_color_override("font_pressed_color", Color.WHITE)
+
+# Плавная пружинистая анимация при наведении и клике
+func _attach_button_animation(btn: Button):
+	btn.pivot_offset = btn.size / 2.0
+	btn.resized.connect(func(): btn.pivot_offset = btn.size / 2.0)
+
+	btn.mouse_entered.connect(func():
+		var tw = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(btn, "scale", Vector2(1.05, 1.05), 0.15)
+	)
+	btn.mouse_exited.connect(func():
+		var tw = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.tween_property(btn, "scale", Vector2(1.0, 1.0), 0.15)
+	)
+	btn.button_down.connect(func():
+		var tw = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.tween_property(btn, "scale", Vector2(0.95, 0.95), 0.08)
+	)
+	btn.button_up.connect(func():
+		var tw = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(btn, "scale", Vector2(1.05, 1.05), 0.12)
+	)

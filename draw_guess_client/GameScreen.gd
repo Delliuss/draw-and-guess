@@ -135,7 +135,10 @@ func start_phase(phase: String, prompt: Dictionary, settings: Dictionary):
 
 		"DRAW":
 			phase_title.text = "НАРИСУЙ ФРАЗУ"
-			word_to_draw_label.text = "Рисуем: " + str(prompt.get("content", ""))
+			var sender_name = str(prompt.get("author", ""))
+			var sender_ava = int(prompt.get("author_avatar", 0))
+			$DrawPhase/SenderAvatar.texture = Network.get_avatar_texture(sender_ava)
+			word_to_draw_label.text = "От %s: %s" % [sender_name, str(prompt.get("content", ""))]
 			canvas.clear_canvas()
 			_apply_modifiers(settings)
 			draw_phase.visible = true
@@ -143,8 +146,11 @@ func start_phase(phase: String, prompt: Dictionary, settings: Dictionary):
 
 		"GUESS":
 			phase_title.text = "ЧТО ПРОИСХОДИТ НА КАРТИНКЕ?"
+			var sender_name = str(prompt.get("author", "игрок"))
+			var sender_ava = int(prompt.get("author_avatar", 0))
+			$GuessPhase/VBox/SenderAvatar.texture = Network.get_avatar_texture(sender_ava)
 			drawing_preview.texture = _base64_to_texture(prompt.get("content", ""))
-			prompt_hint.text = "Напиши, что изобразил %s:" % str(prompt.get("author", "игрок"))
+			prompt_hint.text = "Прислал рисунок %s — что здесь происходит?" % sender_name
 			word_input.text = ""
 			guess_phase.visible = true
 			_start_timer(float(settings.get("guess_time", 30)))

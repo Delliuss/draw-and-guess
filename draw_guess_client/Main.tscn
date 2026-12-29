@@ -37,6 +37,7 @@ grow_vertical = 2
 
 [node name="VBox" type="VBoxContainer" parent="AuthScreen" unique_id=1704096509]
 layout_mode = 2
+alignment = 1
 
 [node name="TitleLabel" type="Label" parent="AuthScreen/VBox" unique_id=2118900315]
 layout_mode = 2
@@ -101,13 +102,14 @@ grow_vertical = 2
 
 [node name="VBox" type="VBoxContainer" parent="MenuScreen" unique_id=2018201770]
 layout_mode = 2
+alignment = 1
 
 [node name="WelcomeLabel" type="Label" parent="MenuScreen/VBox" unique_id=256811720]
 layout_mode = 2
 
 [node name="CreateRoomBtn" type="Button" parent="MenuScreen/VBox" unique_id=1712427194]
 layout_mode = 2
-text = "Сщздать комнату"
+text = "Создать комнату"
 
 [node name="JoinBox" type="HBoxContainer" parent="MenuScreen/VBox" unique_id=465224039]
 layout_mode = 2
@@ -129,9 +131,14 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/margin_left = 60
+theme_override_constants/margin_top = 60
+theme_override_constants/margin_right = 60
+theme_override_constants/margin_bottom = 60
 
 [node name="HBox" type="HBoxContainer" parent="LobbyScreen" unique_id=731348387]
 layout_mode = 2
+alignment = 1
 
 [node name="LeftColumn" type="VBoxContainer" parent="LobbyScreen/HBox" unique_id=1926993454]
 layout_mode = 2
@@ -142,6 +149,10 @@ text = "КОД КОМНАТЫ: ХХХХ"
 
 [node name="PlayersList" type="VBoxContainer" parent="LobbyScreen/HBox/LeftColumn" unique_id=1421537110]
 layout_mode = 2
+
+[node name="LeaveLobbyBtn" type="Button" parent="LobbyScreen/HBox/LeftColumn" unique_id=1802198405]
+layout_mode = 2
+text = "< Выйти из комнаты"
 
 [node name="RightColumn" type="VBoxContainer" parent="LobbyScreen/HBox" unique_id=1808152625]
 layout_mode = 2
