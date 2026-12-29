@@ -110,7 +110,6 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="HeaderRow" type="HBoxContainer" parent="DrawPhase" unique_id=1016214520]
-visible = false
 layout_mode = 2
 alignment = 1
 
@@ -202,105 +201,107 @@ layout_mode = 2
 text = "Ждём остальных игроков..."
 
 [node name="ShowcasePhase" type="Control" parent="." unique_id=750513889]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 70.0
-offset_top = 35.0
-offset_right = 70.0
-offset_bottom = -35.0
+offset_left = 20.0
+offset_top = 65.0
+offset_right = -20.0
+offset_bottom = -20.0
 grow_horizontal = 2
 grow_vertical = 2
 
 [node name="AlbumSheet" type="PanelContainer" parent="ShowcasePhase" unique_id=2021823632]
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -380.0
-offset_top = -220.0
-offset_right = 380.0
-offset_bottom = 220.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = 10.0
+offset_right = -40.0
+offset_bottom = -65.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="SlideView" type="Control" parent="ShowcasePhase/AlbumSheet" unique_id=844093143]
+[node name="SlideView" type="VBoxContainer" parent="ShowcasePhase/AlbumSheet" unique_id=844093143]
 layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
 
 [node name="TopSticker" type="HBoxContainer" parent="ShowcasePhase/AlbumSheet/SlideView" unique_id=497324328]
-layout_mode = 0
-offset_right = 40.0
-offset_bottom = 40.0
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 0
 
 [node name="DrawerAvatar" type="TextureRect" parent="ShowcasePhase/AlbumSheet/SlideView/TopSticker" unique_id=268678239]
-custom_minimum_size = Vector2(44, 44)
+custom_minimum_size = Vector2(40, 40)
 layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
 
 [node name="DrawerName" type="Label" parent="ShowcasePhase/AlbumSheet/SlideView/TopSticker" unique_id=836109524]
 layout_mode = 2
+text = "Игрок"
 
 [node name="PromptSticker" type="PanelContainer" parent="ShowcasePhase/AlbumSheet/SlideView/TopSticker" unique_id=232253120]
 layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="PromptText" type="Label" parent="ShowcasePhase/AlbumSheet/SlideView/TopSticker/PromptSticker" unique_id=63786552]
 layout_mode = 2
+text = "Исходная фраза"
+autowrap_mode = 3
 
 [node name="SlideImage" type="TextureRect" parent="ShowcasePhase/AlbumSheet/SlideView" unique_id=1363395698]
-custom_minimum_size = Vector2(460, 320)
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -230.0
-offset_top = -160.0
-offset_right = 230.0
-offset_bottom = 160.0
-grow_horizontal = 2
-grow_vertical = 2
+custom_minimum_size = Vector2(360, 220)
+layout_mode = 2
+size_flags_vertical = 3
+expand_mode = 1
 stretch_mode = 5
 
 [node name="BottomSticker" type="HBoxContainer" parent="ShowcasePhase/AlbumSheet/SlideView" unique_id=689852264]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -40.0
-offset_top = -40.0
-grow_horizontal = 0
-grow_vertical = 0
-
-[node name="GuesserAvatar" type="TextureRect" parent="ShowcasePhase/AlbumSheet/SlideView/BottomSticker" unique_id=785750928]
-custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
-
-[node name="GuesserName" type="Label" parent="ShowcasePhase/AlbumSheet/SlideView/BottomSticker" unique_id=1076414463]
-layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 2
 
 [node name="GuessSticker" type="PanelContainer" parent="ShowcasePhase/AlbumSheet/SlideView/BottomSticker" unique_id=1108113024]
 layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="GuessText" type="Label" parent="ShowcasePhase/AlbumSheet/SlideView/BottomSticker/GuessSticker" unique_id=1784887987]
 layout_mode = 2
+text = "Догадка"
+horizontal_alignment = 2
+autowrap_mode = 3
+
+[node name="GuesserName" type="Label" parent="ShowcasePhase/AlbumSheet/SlideView/BottomSticker" unique_id=1076414463]
+layout_mode = 2
+text = "Угадал"
+
+[node name="GuesserAvatar" type="TextureRect" parent="ShowcasePhase/AlbumSheet/SlideView/BottomSticker" unique_id=785750928]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
 
 [node name="VoteView" type="VBoxContainer" parent="ShowcasePhase/AlbumSheet" unique_id=116225287]
 visible = false
 layout_mode = 2
+theme_override_constants/separation = 16
 alignment = 1
 
 [node name="VoteTitle" type="Label" parent="ShowcasePhase/AlbumSheet/VoteView" unique_id=1355216055]
 layout_mode = 2
 text = "Верно угадано?"
+horizontal_alignment = 1
 
 [node name="ComparisonLabel" type="Label" parent="ShowcasePhase/AlbumSheet/VoteView" unique_id=1130000238]
 layout_mode = 2
-text = "исходная фраза  >  финальная фраза"
+text = "исходная фраза  --->  финальная фраза"
+horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="VoteButtons" type="HBoxContainer" parent="ShowcasePhase/AlbumSheet/VoteView" unique_id=132768453]
 layout_mode = 2
@@ -308,16 +309,19 @@ theme_override_constants/separation = 24
 alignment = 1
 
 [node name="VoteYesBtn" type="Button" parent="ShowcasePhase/AlbumSheet/VoteView/VoteButtons" unique_id=2033887836]
+custom_minimum_size = Vector2(120, 48)
 layout_mode = 2
 text = "ДА (✓)"
 
 [node name="VoteNoBtn" type="Button" parent="ShowcasePhase/AlbumSheet/VoteView/VoteButtons" unique_id=655136934]
+custom_minimum_size = Vector2(120, 48)
 layout_mode = 2
 text = "НЕТ (✕)"
 
 [node name="VotesCountLabel" type="Label" parent="ShowcasePhase/AlbumSheet/VoteView" unique_id=672789743]
 layout_mode = 2
 text = "Проголосовало: 0"
+horizontal_alignment = 1
 
 [node name="HostNextBtn" type="Button" parent="ShowcasePhase" unique_id=922145136]
 layout_mode = 1
@@ -326,8 +330,10 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -91.0
-offset_top = -31.0
+offset_left = -180.0
+offset_top = -55.0
+offset_right = -40.0
+offset_bottom = -5.0
 grow_horizontal = 0
 grow_vertical = 0
 text = "Дальше ->"

@@ -137,8 +137,6 @@ func _handle_ws_message(data: Dictionary):
 		"submission_progress":
 			emit_signal("submission_progress", data["submitted"], data["total"])
 		"game_over":
-			emit_signal("game_over", data["chains"])
-		"game_over":
 			emit_signal("game_over", data)
 		"showcase_sync":
 			emit_signal("showcase_synced", data["chain_idx"], data["step_idx"], data["votes"], data["scores"])
