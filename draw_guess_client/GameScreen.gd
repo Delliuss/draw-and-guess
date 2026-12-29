@@ -22,14 +22,15 @@ extends Control
 
 # Фаза рисования (DRAW)
 @onready var draw_phase = $DrawPhase
-@onready var word_to_draw_label = $DrawPhase/WordToDrawLabel
-@onready var palette_grid = $DrawPhase/CenterArea/ToolsPanel/PaletteGrid
-@onready var eraser_btn = $DrawPhase/CenterArea/ToolsPanel/EraserBtn
-@onready var undo_btn = $DrawPhase/CenterArea/ToolsPanel/UndoBtn
-@onready var clear_btn = $DrawPhase/CenterArea/ToolsPanel/ClearBtn
+@onready var word_to_draw_label = $DrawPhase/HeaderRow/WordToDrawLabel
+@onready var palette_grid = $DrawPhase/CenterArea/LeftPalette
+@onready var eraser_btn = $DrawPhase/CenterArea/RightTools/EraserBtn
+@onready var fill_btn = $DrawPhase/CenterArea/RightTools/FillBtn
+@onready var undo_btn = $DrawPhase/CenterArea/RightTools/UndoBtn
+@onready var clear_btn = $DrawPhase/CenterArea/RightTools/ClearBtn
 @onready var canvas: DrawingCanvas = $DrawPhase/CenterArea/CanvasHolder/DrawingCanvas
-@onready var ink_bar = $DrawPhase/BottomBar/InkBar
-@onready var submit_draw_btn = $DrawPhase/BottomBar/SubmitDrawBtn
+@onready var ink_bar = $DrawPhase/CenterArea/RightTools/InkBar
+@onready var submit_draw_btn = $DrawPhase/CenterArea/RightTools/SubmitDrawBtn
 
 # Фаза ожидания
 @onready var waiting_phase = $WaitingPhase
@@ -91,13 +92,19 @@ func _connect_ui():
 	submit_word_btn.pressed.connect(_submit_word)
 	submit_draw_btn.pressed.connect(_submit_drawing)
 
-	$DrawPhase/CenterArea/ToolsPanel/SizeSmallBtn.pressed.connect(func(): canvas.brush_size = 3.0; canvas.is_eraser = false)
-	$DrawPhase/CenterArea/ToolsPanel/SizeMedBtn.pressed.connect(func(): canvas.brush_size = 8.0; canvas.is_eraser = false)
-	$DrawPhase/CenterArea/ToolsPanel/SizeLargeBtn.pressed.connect(func(): canvas.brush_size = 18.0; canvas.is_eraser = false)
+	$DrawPhase/CenterArea/RightTools/SizesRow/SizeSmallBtn.pressed.connect(func(): canvas.brush_size = 3.0; canvas.is_eraser = false; canvas.is_fill_mode = false)
+	$DrawPhase/CenterArea/RightTools/SizesRow/SizeMedBtn.pressed.connect(func(): canvas.brush_size = 8.0; canvas.is_eraser = false; canvas.is_fill_mode = false)
+	$DrawPhase/CenterArea/RightTools/SizesRow/SizeLargeBtn.pressed.connect(func(): canvas.brush_size = 18.0; canvas.is_eraser = false; canvas.is_fill_mode = false)
+	
 	eraser_btn.pressed.connect(func(): canvas.is_eraser = true)
 	undo_btn.pressed.connect(func(): canvas.undo())
 	clear_btn.pressed.connect(func(): canvas.clear_canvas())
 	canvas.ink_changed.connect(func(ratio): ink_bar.value = ratio * 100.0)
+
+	fill_btn.pressed.connect(func():
+		canvas.is_eraser = false
+		canvas.is_fill_mode = true
+	)
 
 	next_chain_btn.pressed.connect(_show_next_chain)
 	back_to_lobby_btn.pressed.connect(func():
@@ -137,7 +144,7 @@ func start_phase(phase: String, prompt: Dictionary, settings: Dictionary):
 			phase_title.text = "НАРИСУЙ ФРАЗУ"
 			var sender_name = str(prompt.get("author", ""))
 			var sender_ava = int(prompt.get("author_avatar", 0))
-			$DrawPhase/SenderAvatar.texture = Network.get_avatar_texture(sender_ava)
+			$DrawPhase/HeaderRow/SenderAvatar.texture = Network.get_avatar_texture(sender_ava)
 			word_to_draw_label.text = "От %s: %s" % [sender_name, str(prompt.get("content", ""))]
 			canvas.clear_canvas()
 			_apply_modifiers(settings)

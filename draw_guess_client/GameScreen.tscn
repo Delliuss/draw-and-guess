@@ -101,7 +101,6 @@ layout_mode = 2
 text = "Готово"
 
 [node name="DrawPhase" type="VBoxContainer" parent="." unique_id=840335213]
-visible = false
 layout_mode = 1
 anchors_preset = -1
 anchor_right = 1.0
@@ -110,13 +109,18 @@ offset_top = 70.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="SenderAvatar" type="TextureRect" parent="DrawPhase" unique_id=1003104934]
+[node name="HeaderRow" type="HBoxContainer" parent="DrawPhase" unique_id=1016214520]
+visible = false
+layout_mode = 2
+alignment = 1
+
+[node name="SenderAvatar" type="TextureRect" parent="DrawPhase/HeaderRow" unique_id=1003104934]
 custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="WordToDrawLabel" type="Label" parent="DrawPhase" unique_id=2110865968]
+[node name="WordToDrawLabel" type="Label" parent="DrawPhase/HeaderRow" unique_id=2110865968]
 layout_mode = 2
 text = "Загаданная фраза: ..."
 horizontal_alignment = 1
@@ -125,36 +129,9 @@ horizontal_alignment = 1
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="ToolsPanel" type="VBoxContainer" parent="DrawPhase/CenterArea" unique_id=974348552]
-layout_mode = 2
-
-[node name="PaletteGrid" type="GridContainer" parent="DrawPhase/CenterArea/ToolsPanel" unique_id=1795092956]
+[node name="LeftPalette" type="GridContainer" parent="DrawPhase/CenterArea" unique_id=1795092956]
 layout_mode = 2
 columns = 2
-
-[node name="SizeSmallBtn" type="Button" parent="DrawPhase/CenterArea/ToolsPanel" unique_id=841000534]
-layout_mode = 2
-text = "S"
-
-[node name="SizeMedBtn" type="Button" parent="DrawPhase/CenterArea/ToolsPanel" unique_id=1092299495]
-layout_mode = 2
-text = "M"
-
-[node name="SizeLargeBtn" type="Button" parent="DrawPhase/CenterArea/ToolsPanel" unique_id=857085651]
-layout_mode = 2
-text = "L"
-
-[node name="EraserBtn" type="Button" parent="DrawPhase/CenterArea/ToolsPanel" unique_id=864339619]
-layout_mode = 2
-text = "Ластик"
-
-[node name="UndoBtn" type="Button" parent="DrawPhase/CenterArea/ToolsPanel" unique_id=1355130829]
-layout_mode = 2
-text = "Отмена"
-
-[node name="ClearBtn" type="Button" parent="DrawPhase/CenterArea/ToolsPanel" unique_id=1740098850]
-layout_mode = 2
-text = "Очистить"
 
 [node name="CanvasHolder" type="CenterContainer" parent="DrawPhase/CenterArea" unique_id=1970127678]
 layout_mode = 2
@@ -165,15 +142,48 @@ custom_minimum_size = Vector2(640, 480)
 layout_mode = 2
 script = ExtResource("1_vau7r")
 
-[node name="BottomBar" type="HBoxContainer" parent="DrawPhase" unique_id=1697523438]
+[node name="RightTools" type="VBoxContainer" parent="DrawPhase/CenterArea" unique_id=893845564]
 layout_mode = 2
+theme_override_constants/separation = 8
 
-[node name="InkBar" type="ProgressBar" parent="DrawPhase/BottomBar" unique_id=431613527]
+[node name="SizesRow" type="HBoxContainer" parent="DrawPhase/CenterArea/RightTools" unique_id=281475126]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SizeSmallBtn" type="Button" parent="DrawPhase/CenterArea/RightTools/SizesRow" unique_id=841000534]
+layout_mode = 2
+text = "S"
+
+[node name="SizeMedBtn" type="Button" parent="DrawPhase/CenterArea/RightTools/SizesRow" unique_id=1092299495]
+layout_mode = 2
+text = "M"
+
+[node name="SizeLargeBtn" type="Button" parent="DrawPhase/CenterArea/RightTools/SizesRow" unique_id=857085651]
+layout_mode = 2
+text = "L"
+
+[node name="EraserBtn" type="Button" parent="DrawPhase/CenterArea/RightTools" unique_id=864339619]
+layout_mode = 2
+text = "Ластик"
+
+[node name="FillBtn" type="Button" parent="DrawPhase/CenterArea/RightTools" unique_id=1957750699]
+layout_mode = 2
+text = "Заливка"
+
+[node name="UndoBtn" type="Button" parent="DrawPhase/CenterArea/RightTools" unique_id=1355130829]
+layout_mode = 2
+text = "Отмена"
+
+[node name="ClearBtn" type="Button" parent="DrawPhase/CenterArea/RightTools" unique_id=1740098850]
+layout_mode = 2
+text = "Очистить"
+
+[node name="InkBar" type="ProgressBar" parent="DrawPhase/CenterArea/RightTools" unique_id=431613527]
 visible = false
 custom_minimum_size = Vector2(200, 24)
 layout_mode = 2
 
-[node name="SubmitDrawBtn" type="Button" parent="DrawPhase/BottomBar" unique_id=1446374439]
+[node name="SubmitDrawBtn" type="Button" parent="DrawPhase/CenterArea/RightTools" unique_id=1446374439]
 layout_mode = 2
 text = "Готово"
 

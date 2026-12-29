@@ -210,7 +210,7 @@ func _on_phase_changed(phase: String, prompt: Dictionary, settings: Dictionary):
 
 #F4EFE6
 # Палитра в духе Draw & Guess
-const COL_BG = Color("000000ff")         # Тёплый бумажный фон
+const COL_BG = Color("F4EFE6")         # Тёплый бумажный фон
 const COL_CARD = Color("#FFFFFF")       # Белая карточка
 const COL_BORDER = Color("#2D3142")     # Тёмно-графитовая обводка
 const COL_TEXT = Color("#2D3142")       # Читаемый тёмный текст
