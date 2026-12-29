@@ -25,6 +25,7 @@ theme_override_colors/font_color = Color(0.16862746, 0.16862746, 0.16862746, 1)
 text = "НАРИСУЙТЕ СЛОВО"
 
 [node name="TimerBar" type="ProgressBar" parent="TopBar" unique_id=2005711097]
+custom_minimum_size = Vector2(0, 5)
 layout_mode = 2
 size_flags_horizontal = 3
 show_percentage = false

@@ -51,6 +51,16 @@ func _ready():
 	_connect_signals()
 	_show_screen(auth_screen)
 
+func _process(_delta):
+	if OS.get_name() == "Android":
+		var kb_height = DisplayServer.virtual_keyboard_get_height()
+		if kb_height > 0:
+			# Сдвигаем активный экран вверх на половину высоты клавиатуры
+			position.y = -kb_height * 0.45
+		else:
+			position.y = 0
+
+
 func _setup_options():
 	for t in draw_times:
 		draw_time_opt.add_item("Рисование: %d сек" % t)
@@ -239,7 +249,14 @@ func _style_tree(node: Node):
 		node.add_theme_stylebox_override("normal", inp_style)
 		node.add_theme_stylebox_override("focus", inp_style)
 		node.add_theme_color_override("font_color", COL_TEXT)
+		node.add_theme_color_override("caret_color", COL_TEXT) # Тёмный видимый курсор!
 		node.add_theme_color_override("font_placeholder_color", Color("#8D99AE"))
+		node.caret_blink = true
+		# Если в поле вписан обычный текст, очищаем при нажатии
+		node.focus_entered.connect(func():
+			if node.text in ["Никнейм", "Пароль", "Введите текст...", "Опиши рисунок..."]:
+				node.text = ""
+		)
 
 	# 4. Чекбоксы (CheckButton)
 	elif node is CheckButton:
