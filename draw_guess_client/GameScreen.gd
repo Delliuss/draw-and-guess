@@ -35,12 +35,25 @@ extends Control
 # Фаза ожидания
 @onready var waiting_phase = $WaitingPhase
 
-# Финальный альбом (SHOWCASE)
+# Финальный альбом в стиле Draw & Guess (SHOWCASE)
 @onready var showcase_phase = $ShowcasePhase
-@onready var showcase_header = $ShowcasePhase/ShowcaseHeader
-@onready var chain_list = $ShowcasePhase/ChainScroll/ChainList
-@onready var next_chain_btn = $ShowcasePhase/NavButtons/NextChainBtn
-@onready var back_to_lobby_btn = $ShowcasePhase/NavButtons/BackToLobbyBtn
+@onready var album_sheet = $ShowcasePhase/AlbumSheet
+@onready var slide_view = $ShowcasePhase/AlbumSheet/SlideView
+@onready var drawer_avatar = $ShowcasePhase/AlbumSheet/SlideView/TopSticker/DrawerAvatar
+@onready var drawer_name = $ShowcasePhase/AlbumSheet/SlideView/TopSticker/DrawerName
+@onready var prompt_text = $ShowcasePhase/AlbumSheet/SlideView/TopSticker/PromptSticker/PromptText
+@onready var slide_image = $ShowcasePhase/AlbumSheet/SlideView/SlideImage
+@onready var bottom_sticker = $ShowcasePhase/AlbumSheet/SlideView/BottomSticker
+@onready var guesser_avatar = $ShowcasePhase/AlbumSheet/SlideView/BottomSticker/GuesserAvatar
+@onready var guesser_name = $ShowcasePhase/AlbumSheet/SlideView/BottomSticker/GuesserName
+@onready var guess_text = $ShowcasePhase/AlbumSheet/SlideView/BottomSticker/GuessSticker/GuessText
+
+@onready var vote_view = $ShowcasePhase/AlbumSheet/VoteView
+@onready var comparison_label = $ShowcasePhase/AlbumSheet/VoteView/ComparisonLabel
+@onready var vote_yes_btn = $ShowcasePhase/AlbumSheet/VoteView/VoteButtons/VoteYesBtn
+@onready var vote_no_btn = $ShowcasePhase/AlbumSheet/VoteView/VoteButtons/VoteNoBtn
+@onready var votes_count_label = $ShowcasePhase/AlbumSheet/VoteView/VotesCountLabel
+@onready var host_next_btn = $ShowcasePhase/HostNextBtn
 
 var current_phase: String = ""
 var time_left: float = 0.0
@@ -63,6 +76,7 @@ func _ready():
 	_connect_ui()
 	Network.submission_progress.connect(_on_submission_progress)
 	Network.game_over.connect(_on_game_over)
+	Network.showcase_synced.connect(_on_showcase_synced)
 
 func _build_palette():
 	for col in PALETTE_COLORS:
@@ -106,10 +120,9 @@ func _connect_ui():
 		canvas.is_fill_mode = true
 	)
 
-	next_chain_btn.pressed.connect(_show_next_chain)
-	back_to_lobby_btn.pressed.connect(func():
-		get_parent()._show_screen(get_parent().menu_screen)
-	)
+	host_next_btn.pressed.connect(func(): Network.showcase_next())
+	vote_yes_btn.pressed.connect(func(): Network.showcase_vote(true))
+	vote_no_btn.pressed.connect(func(): Network.showcase_vote(false))
 
 func _process(delta):
 	if not is_timer_running:
@@ -230,134 +243,66 @@ func _show_waiting():
 func _on_submission_progress(submitted: int, total: int):
 	progress_label.text = "Готовы: %d / %d" % [submitted, total]
 
-# --- ФИНАЛЬНЫЙ АЛЬБОМ (SHOWCASE) ---
+# --- СИНХРОННЫЙ АЛЬБОМ И ГОЛОСОВАНИЕ (SHOWCASE) ---
 
-@onready var chain_scroll = $ShowcasePhase/ChainScroll
-@onready var summary_box = $ShowcasePhase/SummaryBox
-@onready var summary_label = $ShowcasePhase/SummaryBox/SummaryLabel
-
-var visible_steps_count: int = 1 # Сколько шагов текущей цепочки уже открыто
-var is_showing_summary: bool = false # Показываем ли финальное сравнение "Было -> Стало"
-
-func _on_game_over(chains_dict: Dictionary):
+func _on_game_over(data: Dictionary):
 	is_timer_running = false
 	choose_phase.visible = false
 	guess_phase.visible = false
 	draw_phase.visible = false
 	waiting_phase.visible = false
 	showcase_phase.visible = true
-	phase_title.text = "РАЗБОР ЦЕПОЧЕК"
+
+	all_chains = data.get("chains", [])
+	host_next_btn.visible = (str(Network.user_id) == str(data.get("is_host_id", "")))
+	_render_showcase_slide(int(data.get("chain_idx", 0)), int(data.get("step_idx", 2)), {})
+
+func _on_showcase_synced(chain_idx: int, step_idx: int, votes: Dictionary, _scores: Dictionary):
+	_render_showcase_slide(chain_idx, step_idx, votes)
+
+func _render_showcase_slide(chain_idx: int, step_idx: int, votes: Dictionary):
+	if chain_idx >= all_chains.size():
+		return
+	current_chain_idx = chain_idx
+	var chain: Array = all_chains[chain_idx]
+	phase_title.text = "АЛЬБОМ %d ИЗ %d" % [chain_idx + 1, all_chains.size()]
 	progress_label.text = ""
 
-	all_chains.clear()
-	for owner_id in chains_dict.keys():
-		all_chains.append(chains_dict[owner_id])
-
-	current_chain_idx = 0
-	visible_steps_count = 1
-	is_showing_summary = false
-	_render_current_chain()
-
-func _show_next_chain():
-	if all_chains.size() == 0:
-		return
-
-	var chain: Array = all_chains[current_chain_idx]
-
-	# 1. Если открыты ещё не все шаги цепочки — открываем следующий рисунок или подпись
-	if visible_steps_count < chain.size():
-		visible_steps_count += 1
-		_render_current_chain()
-		# Автопрокрутка списка вниз к новому элементу
-		await get_tree().process_frame
-		chain_scroll.scroll_vertical = int(chain_scroll.get_v_scroll_bar().max_value)
-
-	# 2. Если цепочка открыта полностью, но итог "От чего к чему" ещё не показан — показываем его
-	elif not is_showing_summary:
-		is_showing_summary = true
-		_render_current_chain()
-
-	# 3. Если итог уже посмотрели — переходим к следующей цепочке
-	else:
-		current_chain_idx = (current_chain_idx + 1) % all_chains.size()
-		visible_steps_count = 1
-		is_showing_summary = false
-		_render_current_chain()
-
-func _render_current_chain():
-	for child in chain_list.get_children():
-		child.queue_free()
-
-	if all_chains.size() == 0:
-		return
-
-	var chain: Array = all_chains[current_chain_idx]
-	var first_author = chain[0].get("author", "Игрок") if chain.size() > 0 else "Игрок"
-	showcase_header.text = "Цепочка %d из %d (Начал: %s)" % [current_chain_idx + 1, all_chains.size(), first_author]
-
-	# Режим итогового сравнения: "Исходная фраза --> Финальная фраза"
-	if is_showing_summary:
-		chain_scroll.visible = false
-		summary_box.visible = true
-
-		var start_phrase = str(chain[0].get("content", ""))
-		var end_phrase = start_phrase
-		# Ищем последнюю текстовую догадку в цепочке
+	# Экран голосования "Верно угадано?" (step_idx == -1)
+	if step_idx == -1:
+		slide_view.visible = false
+		vote_view.visible = true
+		var start_text = str(chain[0].get("content", ""))
+		var end_text = start_text
 		for i in range(chain.size() - 1, -1, -1):
 			if chain[i].get("type") == "text":
-				end_phrase = str(chain[i].get("content", ""))
+				end_text = str(chain[i].get("content", ""))
 				break
-
-		summary_label.text = "Было:\n«%s»\n\n||\n\nСтало:\n«%s»" % [start_phrase, end_phrase]
-
-		if current_chain_idx + 1 < all_chains.size():
-			next_chain_btn.text = "Следующая цепочка ->"
-		else:
-			next_chain_btn.text = "К первой цепочке <"
+		comparison_label.text = "«%s»   --->   «%s»" % [start_text, end_text]
+		votes_count_label.text = "Проголосовало: %d" % votes.size()
 		return
 
-	# Режим пошагового показа рисунков и подписей
-	chain_scroll.visible = true
-	summary_box.visible = false
+	# Экран листа альбома с верхним и нижним стикерами
+	slide_view.visible = true
+	vote_view.visible = false
 
-	for i in range(min(visible_steps_count, chain.size())):
-		var step = chain[i]
-		var card = VBoxContainer.new()
-		var author_lbl = Label.new()
-		author_lbl.add_theme_color_override("font_color", Color("#4A4A4A"))
+	var prompt_step = chain[max(0, step_idx - 2)]
+	var draw_step = chain[min(chain.size() - 1, step_idx - 1)]
+	var guess_step = chain[min(chain.size() - 1, step_idx)]
 
-		if i == 0:
-			author_lbl.text = "Исходная фраза (%s):" % str(step.get("author", ""))
-		elif step.get("type") == "image":
-			author_lbl.text = "Рисунок (%s):" % str(step.get("author", ""))
-		else:
-			author_lbl.text = "Догадка (%s):" % str(step.get("author", ""))
+	drawer_avatar.texture = Network.get_avatar_texture(int(draw_step.get("author_avatar", 0)))
+	drawer_name.text = str(draw_step.get("author", ""))
+	prompt_text.text = str(prompt_step.get("content", ""))
 
-		card.add_child(author_lbl)
+	slide_image.texture = _base64_to_texture(draw_step.get("content", ""))
 
-		if step.get("type") == "text":
-			var text_lbl = Label.new()
-			text_lbl.add_theme_color_override("font_color", Color("#1A1A1A"))
-			text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			text_lbl.text = "«%s»" % str(step.get("content", ""))
-			card.add_child(text_lbl)
-		elif step.get("type") == "image":
-			var tex_rect = TextureRect.new()
-			tex_rect.custom_minimum_size = Vector2(420, 315)
-			tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			tex_rect.texture = _base64_to_texture(step.get("content", ""))
-			card.add_child(tex_rect)
-
-		var sep = HSeparator.new()
-		card.add_child(sep)
-		chain_list.add_child(card)
-
-	# Обновляем текст на кнопке внизу
-	if visible_steps_count < chain.size():
-		next_chain_btn.text = "Показать дальше (%d/%d) ->" % [visible_steps_count, chain.size()]
+	if guess_step.get("type") == "text" and step_idx < chain.size():
+		bottom_sticker.visible = true
+		guesser_avatar.texture = Network.get_avatar_texture(int(guess_step.get("author_avatar", 0)))
+		guesser_name.text = str(guess_step.get("author", ""))
+		guess_text.text = str(guess_step.get("content", ""))
 	else:
-		next_chain_btn.text = "Показать итог: Было -> Стало ✨"
+		bottom_sticker.visible = false
 
 func _base64_to_texture(base64_str: String) -> ImageTexture:
 	if base64_str == "":

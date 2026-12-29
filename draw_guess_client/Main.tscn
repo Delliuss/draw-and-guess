@@ -157,6 +157,9 @@ text = "< Выйти из комнаты"
 [node name="RightColumn" type="VBoxContainer" parent="LobbyScreen/HBox" unique_id=1808152625]
 layout_mode = 2
 
+[node name="RoundsOption" type="OptionButton" parent="LobbyScreen/HBox/RightColumn" unique_id=1592851172]
+layout_mode = 2
+
 [node name="DrawTimeOption" type="OptionButton" parent="LobbyScreen/HBox/RightColumn" unique_id=1564625446]
 layout_mode = 2
 

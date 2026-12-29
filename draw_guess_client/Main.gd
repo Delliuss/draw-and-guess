@@ -19,6 +19,7 @@ extends Control
 # Элементы лобби
 @onready var room_code_label = $LobbyScreen/HBox/LeftColumn/RoomCodeLabel
 @onready var players_list = $LobbyScreen/HBox/LeftColumn/PlayersList
+@onready var rounds_opt = $LobbyScreen/HBox/RightColumn/RoundsOption
 @onready var draw_time_opt = $LobbyScreen/HBox/RightColumn/DrawTimeOption
 @onready var guess_time_opt = $LobbyScreen/HBox/RightColumn/GuessTimeOption
 @onready var inv_ink_chk = $LobbyScreen/HBox/RightColumn/InvisibleInkCheck
@@ -28,10 +29,11 @@ extends Control
 @onready var start_game_btn = $LobbyScreen/HBox/RightColumn/StartGameBtn
 
 var is_host: bool = false
+var round_counts = [1, 2, 3]
 var draw_times = [30, 60, 90, 120]
 var guess_times = [10, 15, 20]
 
-func _ready():	
+func _ready():
 	var custom_font = load("res://Assets/Caveat-VariableFont_wght.ttf")
 	if custom_font:
 		var app_theme = Theme.new()
@@ -44,7 +46,7 @@ func _ready():
 	var root = self
 	if root.has_node("Background"):
 		root.get_node("Background").color = COL_BG
-	
+
 	_style_tree(root)
 
 	_setup_options()
@@ -60,6 +62,10 @@ func _process(_delta):
 
 
 func _setup_options():
+	for r in round_counts:
+		rounds_opt.add_item("Раундов: %d" % r)
+	rounds_opt.select(0) # По умолчанию 1 раунд
+
 	for t in draw_times:
 		draw_time_opt.add_item("Рисование: %d сек" % t)
 	draw_time_opt.select(1) # По умолчанию 60 сек
@@ -76,13 +82,14 @@ func _connect_signals():
 	# Кнопки главного меню
 	$MenuScreen/VBox/CreateRoomBtn.pressed.connect(_on_create_room_pressed)
 	$MenuScreen/VBox/JoinBox/JoinRoomBtn.pressed.connect(_on_join_room_pressed)
-	
+
 	$LobbyScreen/HBox/LeftColumn/LeaveLobbyBtn.pressed.connect(func():
 		Network.leave_room()
 		_show_screen(menu_screen)
 	)
 
 	# Изменение настроек хостом
+	rounds_opt.item_selected.connect(func(_idx): _send_settings())
 	draw_time_opt.item_selected.connect(func(_idx): _send_settings())
 	guess_time_opt.item_selected.connect(func(_idx): _send_settings())
 	inv_ink_chk.toggled.connect(func(_val): _send_settings())
@@ -160,8 +167,10 @@ func _on_lobby_updated(players: Array, settings: Dictionary):
 
 		var lbl = Label.new()
 		var crown = "! " if p["is_host"] else ""
-		lbl.text = crown + p["name"]
-		lbl.add_theme_color_override("font_color", Color("#2D3142"))
+		var pts = int(p.get("score", 0))
+		var score_str = " (%d очк.)" % pts if pts > 0 else ""
+		lbl.text = crown + p["name"] + score_str
+		lbl.add_theme_color_override("font_color", COL_TEXT)
 		row.add_child(lbl)
 		players_list.add_child(row)
 
@@ -169,6 +178,7 @@ func _on_lobby_updated(players: Array, settings: Dictionary):
 			is_host = true
 
 	# Блокируем элементы настроек для обычных игроков (менять может только хост)
+	rounds_opt.disabled = not is_host
 	draw_time_opt.disabled = not is_host
 	guess_time_opt.disabled = not is_host
 	inv_ink_chk.disabled = not is_host
@@ -178,6 +188,8 @@ func _on_lobby_updated(players: Array, settings: Dictionary):
 	start_game_btn.visible = is_host
 
 	# Синхронизируем отображение настроек у всех участников
+	var r_idx = round_counts.find(int(settings.get("rounds", 1)))
+	rounds_opt.select(r_idx if r_idx != -1 else 0)
 	draw_time_opt.select(draw_times.find(int(settings.get("draw_time", 60))))
 	guess_time_opt.select(guess_times.find(int(settings.get("guess_time", 15))))
 	inv_ink_chk.set_pressed_no_signal(settings.get("invisible_ink", false))
@@ -189,6 +201,7 @@ func _send_settings():
 	if not is_host:
 		return
 	Network.update_room_settings({
+		"rounds": round_counts[rounds_opt.selected],
 		"draw_time": draw_times[draw_time_opt.selected],
 		"guess_time": guess_times[guess_time_opt.selected],
 		"invisible_ink": inv_ink_chk.button_pressed,
@@ -203,16 +216,10 @@ func _on_phase_changed(phase: String, prompt: Dictionary, settings: Dictionary):
 		game_screen.start_phase(phase, prompt, settings)
 
 
-
-
-
-
-
-#F4EFE6
-# Палитра в духе Draw & Guess
-const COL_BG = Color("F4EFE6")         # Тёплый бумажный фон
-const COL_CARD = Color("#FFFFFF")       # Белая карточка
-const COL_BORDER = Color("#2D3142")     # Тёмно-графитовая обводка
+# Палитра в духе оригинального Draw & Guess (деревянный стол и бумажные карточки)
+const COL_BG = Color("#D9A066")         # Тёплый деревянный стол
+const COL_CARD = Color("#FFFFFF")       # Белый лист альбома
+const COL_BORDER = Color("#4A3525")     # Тёмно-коричневая обводка
 const COL_TEXT = Color("#2D3142")       # Читаемый тёмный текст
 const COL_PRIMARY = Color("#FF6B6B")    # Коралловый акцент (главные кнопки)
 const COL_SECONDARY = Color("#4ECDC4")  # Бирюзовый акцент (второстепенные кнопки)
@@ -226,14 +233,23 @@ func _style_tree(node: Node):
 	# 2. Карточки (PanelContainer) — белые с толстой рамкой и тенью
 	elif node is PanelContainer:
 		var card_style = StyleBoxFlat.new()
-		card_style.bg_color = COL_CARD
+		# Отдельные цвета для стикеров в альбоме (розовый и мятный)
+		if node.name == "PromptSticker":
+			card_style.bg_color = Color("#F28482")
+			card_style.set_content_margin_all(10)
+		elif node.name == "GuessSticker":
+			card_style.bg_color = Color("#84A59D")
+			card_style.set_content_margin_all(10)
+		else:
+			card_style.bg_color = COL_CARD
+			card_style.set_content_margin_all(28)
+
 		card_style.set_corner_radius_all(20)
 		card_style.set_border_width_all(3)
 		card_style.border_color = COL_BORDER
-		card_style.shadow_color = Color(0, 0, 0, 0.12)
+		card_style.shadow_color = Color(0, 0, 0, 0.15)
 		card_style.shadow_size = 8
 		card_style.shadow_offset = Vector2(0, 5)
-		card_style.set_content_margin_all(28)
 		node.add_theme_stylebox_override("panel", card_style)
 
 	# 3. Поля ввода (LineEdit)
@@ -248,8 +264,10 @@ func _style_tree(node: Node):
 		node.add_theme_stylebox_override("focus", inp_style)
 		node.add_theme_color_override("font_color", COL_TEXT)
 		node.add_theme_color_override("caret_color", COL_TEXT) # Тёмный видимый курсор
+		node.add_theme_constant_override("caret_width", 3)
 		node.add_theme_color_override("font_placeholder_color", Color("#8D99AE"))
 		node.caret_blink = true
+
 		# Если в поле вписан обычный текст, очищаем при нажатии
 		var saved_placeholder: String = node.placeholder_text
 		var clear_hint = func():
@@ -277,8 +295,11 @@ func _style_tree(node: Node):
 	elif node is Button:
 		# Пропускаем кнопки палитры (у них размер 36x36)
 		if node.custom_minimum_size != Vector2(36, 36):
-			var is_main_btn = node.name in ["LoginBtn", "CreateRoomBtn", "StartGameBtn", "SubmitWordBtn", "SubmitDrawBtn", "NextChainBtn"]
-			var base_col = COL_PRIMARY if is_main_btn else COL_SECONDARY
+			var base_col = COL_SECONDARY
+			if node.name in ["LoginBtn", "CreateRoomBtn", "StartGameBtn", "SubmitWordBtn", "SubmitDrawBtn", "HostNextBtn", "VoteNoBtn"]:
+				base_col = COL_PRIMARY
+			elif node.name == "VoteYesBtn":
+				base_col = Color("#52B788")
 			_apply_button_style(node, base_col)
 			_attach_button_animation(node)
 

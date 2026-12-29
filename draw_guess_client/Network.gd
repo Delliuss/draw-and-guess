@@ -125,6 +125,8 @@ func submit_turn(content_type: String, content: String):
 		"content_type": content_type, # "text" или "image"
 		"content": content
 	})
+	
+signal showcase_synced(chain_idx, step_idx, votes, scores)
 
 func _handle_ws_message(data: Dictionary):
 	match data.get("type"):
@@ -136,3 +138,14 @@ func _handle_ws_message(data: Dictionary):
 			emit_signal("submission_progress", data["submitted"], data["total"])
 		"game_over":
 			emit_signal("game_over", data["chains"])
+		"game_over":
+			emit_signal("game_over", data)
+		"showcase_sync":
+			emit_signal("showcase_synced", data["chain_idx"], data["step_idx"], data["votes"], data["scores"])
+
+
+func showcase_next():
+	send_ws({"action": "showcase_next"})
+
+func showcase_vote(is_yes: bool):
+	send_ws({"action": "showcase_vote", "vote": is_yes})
