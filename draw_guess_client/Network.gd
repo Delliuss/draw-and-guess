@@ -11,6 +11,7 @@ signal phase_changed(phase, prompt, settings)
 signal submission_progress(submitted, total)
 signal game_over(chains)
 signal vote_result_received(matched, yes_count, total_count)
+signal showcase_synced(chain_idx, step_idx, votes, scores, total_players)
 
 var user_id: int = -1
 var username: String = ""
@@ -127,8 +128,6 @@ func submit_turn(content_type: String, content: String):
 		"content": content
 	})
 	
-signal showcase_synced(chain_idx, step_idx, votes, scores)
-
 func _handle_ws_message(data: Dictionary):
 	match data.get("type"):
 		"lobby_update":
@@ -140,7 +139,7 @@ func _handle_ws_message(data: Dictionary):
 		"game_over":
 			emit_signal("game_over", data)
 		"showcase_sync":
-			emit_signal("showcase_synced", data["chain_idx"], data["step_idx"], data["votes"], data["scores"])
+			emit_signal("showcase_synced", data["chain_idx"], data["step_idx"], data["votes"], data["scores"], data.get("total_players", 0))
 		"vote_result":
 			emit_signal("vote_result_received", data["matched"], data["yes"], data["total"])
 

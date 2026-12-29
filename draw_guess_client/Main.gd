@@ -38,7 +38,7 @@ func _ready():
 	if custom_font:
 		var app_theme = Theme.new()
 		app_theme.default_font = custom_font
-		app_theme.default_font_size = 26
+		app_theme.default_font_size = 30
 		self.theme = app_theme
 
 	await get_tree().process_frame
@@ -320,6 +320,7 @@ func _style_tree(node: Node):
 		_style_tree(child)
 
 func _apply_button_style(btn: Button, color: Color):
+	btn.custom_minimum_size.y = 48
 	var normal = StyleBoxFlat.new()
 	normal.bg_color = color
 	normal.set_corner_radius_all(14)
@@ -328,7 +329,9 @@ func _apply_button_style(btn: Button, color: Color):
 	normal.shadow_color = Color(0, 0, 0, 0.15)
 	normal.shadow_size = 4
 	normal.shadow_offset = Vector2(0, 3)
-	normal.set_content_margin_all(12)
+	normal.set_content_margin_all(16)
+	normal.content_margin_left = 22
+	normal.content_margin_right = 22
 
 	var hover = normal.duplicate()
 	hover.bg_color = color.lightened(0.12)

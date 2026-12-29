@@ -176,6 +176,8 @@ func _perform_bucket_fill(start_pos: Vector2i):
 		"texture": filled_tex,
 		"time": Time.get_ticks_msec() / 1000.0
 	})
+	is_fill_mode = false
+
 	queue_redraw()
 
 

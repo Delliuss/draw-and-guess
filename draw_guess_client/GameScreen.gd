@@ -82,7 +82,7 @@ func _ready():
 func _build_palette():
 	for col in PALETTE_COLORS:
 		var btn = Button.new()
-		btn.custom_minimum_size = Vector2(36, 36)
+		btn.custom_minimum_size = Vector2(48, 48)
 		var style = StyleBoxFlat.new()
 		style.bg_color = col
 		style.set_corner_radius_all(6)
@@ -93,6 +93,7 @@ func _build_palette():
 		btn.add_theme_stylebox_override("pressed", style)
 		btn.pressed.connect(func():
 			canvas.is_eraser = false
+			canvas.is_fill_mode = false
 			canvas.brush_color = col
 		)
 		palette_grid.add_child(btn)
@@ -256,12 +257,12 @@ func _on_game_over(data: Dictionary):
 
 	all_chains = data.get("chains", [])
 	host_next_btn.visible = (str(Network.user_id) == str(data.get("is_host_id", "")))
-	_render_showcase_slide(int(data.get("chain_idx", 0)), int(data.get("step_idx", 2)), {})
+	_render_showcase_slide(int(data.get("chain_idx", 0)), int(data.get("step_idx", 2)), {}, int(data.get("total_players", 0)))
 
-func _on_showcase_synced(chain_idx: int, step_idx: int, votes: Dictionary, _scores: Dictionary):
-	_render_showcase_slide(chain_idx, step_idx, votes)
+func _on_showcase_synced(chain_idx: int, step_idx: int, votes: Dictionary, _scores: Dictionary, total_players: int = 0):
+	_render_showcase_slide(chain_idx, step_idx, votes, total_players)
 
-func _render_showcase_slide(chain_idx: int, step_idx: int, votes: Dictionary):
+func _render_showcase_slide(chain_idx: int, step_idx: int, votes: Dictionary, total_players: int = 0):
 	if chain_idx >= all_chains.size():
 		return
 	current_chain_idx = chain_idx
@@ -280,8 +281,14 @@ func _render_showcase_slide(chain_idx: int, step_idx: int, votes: Dictionary):
 				end_text = str(chain[i].get("content", ""))
 				break
 		comparison_label.text = "«%s»   --->   «%s»" % [start_text, end_text]
-		votes_count_label.text = "Проголосовало: %d" % votes.size()
+		var total = total_players if total_players > 0 else all_chains.size()
+		votes_count_label.text = "Проголосовало: %d из %d" % [votes.size(), total]
+		# Кнопка "Дальше ->" заблокирована, пока не проголосуют все!
+		host_next_btn.disabled = (votes.size() < total)
 		return
+
+	# На остальных слайдах кнопка разблокирована
+	host_next_btn.disabled = false
 
 	# Экран листа альбома с верхним и нижним стикерами
 	slide_view.visible = true
@@ -339,32 +346,33 @@ func _on_vote_result_received(matched: bool, yes_count: int, total_count: int):
 	if matched:
 		_spawn_firework(Vector2(size.x * 0.25, size.y * 0.45))
 		_spawn_firework(Vector2(size.x * 0.75, size.y * 0.45))
+	
+	host_next_btn.disabled = false
 
 func _spawn_firework(pos: Vector2):
-	var particles = CPUParticles2D.new()
-	particles.position = pos
-	particles.emitting = true
-	particles.one_shot = true
-	particles.explosiveness = 0.95
-	particles.amount = 65
-	particles.lifetime = 1.4
-	particles.spread = 180.0
-	particles.gravity = Vector2(0, 260)
-	particles.initial_velocity_min = 140.0
-	particles.initial_velocity_max = 320.0
-	particles.scale_amount_min = 6.0
-	particles.scale_amount_max = 11.0
+	var colors = [
+		Color("#FFBE0B"), Color("#FF006E"), Color("#3A86FF"),
+		Color("#06D6A0"), Color("#FF6B6B"), Color("#8338EC")
+	]
+	for i in range(36):
+		var spark = ColorRect.new()
+		spark.size = Vector2(12, 12)
+		spark.pivot_offset = spark.size / 2.0
+		spark.color = colors[i % colors.size()]
+		spark.position = pos
+		spark.z_index = 100 # Поверх всех карточек и кнопок
+		add_child(spark)
 
-	# Разноцветный градиент салюта
-	var grad = Gradient.new()
-	grad.set_color(0, Color("#FFBE0B"))
-	grad.add_point(0.35, Color("#FF006E"))
-	grad.add_point(0.7, Color("#3A86FF"))
-	grad.set_color(1, Color(1, 1, 1, 0))
-	particles.color_ramp = grad
+		var angle = (TAU / 36.0) * i + randf_range(-0.15, 0.15)
+		var dist = randf_range(120.0, 320.0)
+		var target_pos = pos + Vector2(cos(angle), sin(angle)) * dist + Vector2(0, 80.0)
 
-	add_child(particles)
-	get_tree().create_timer(2.0).timeout.connect(particles.queue_free)
+		var tw = create_tween().set_parallel(true)
+		tw.tween_property(spark, "position", target_pos, randf_range(0.7, 1.2)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(spark, "rotation", randf_range(-6.0, 6.0), 1.1)
+		tw.tween_property(spark, "scale", Vector2(0.1, 0.1), 1.1).set_delay(0.2)
+		tw.tween_property(spark, "modulate:a", 0.0, 0.4).set_delay(0.7)
+		tw.chain().tween_callback(spark.queue_free)
 
 func _base64_to_texture(base64_str: String) -> ImageTexture:
 	if base64_str == "":
