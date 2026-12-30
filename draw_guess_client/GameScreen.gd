@@ -82,7 +82,7 @@ func _ready():
 func _build_palette():
 	for col in PALETTE_COLORS:
 		var btn = Button.new()
-		btn.custom_minimum_size = Vector2(48, 48)
+		btn.custom_minimum_size = Vector2(52, 52)
 		var style = StyleBoxFlat.new()
 		style.bg_color = col
 		style.set_corner_radius_all(6)
@@ -298,19 +298,70 @@ func _render_showcase_slide(chain_idx: int, step_idx: int, votes: Dictionary, to
 	var draw_step = chain[min(chain.size() - 1, step_idx - 1)]
 	var guess_step = chain[min(chain.size() - 1, step_idx)]
 
+	var top_sticker = $ShowcasePhase/AlbumSheet/SlideView/TopSticker
 	drawer_avatar.texture = Network.get_avatar_texture(int(draw_step.get("author_avatar", 0)))
 	drawer_name.text = str(draw_step.get("author", ""))
 	prompt_text.text = str(prompt_step.get("content", ""))
 
 	slide_image.texture = _base64_to_texture(draw_step.get("content", ""))
 
-	if guess_step.get("type") == "text" and step_idx < chain.size():
+	var has_guess = (guess_step.get("type") == "text" and step_idx < chain.size())
+	if has_guess:
 		bottom_sticker.visible = true
 		guesser_avatar.texture = Network.get_avatar_texture(int(guess_step.get("author_avatar", 0)))
 		guesser_name.text = str(guess_step.get("author", ""))
 		guess_text.text = str(guess_step.get("content", ""))
 	else:
 		bottom_sticker.visible = false
+
+	# Прячем элементы перед резким появлением
+	top_sticker.modulate.a = 0.0
+	slide_image.modulate.a = 0.0
+	bottom_sticker.modulate.a = 0.0
+
+	await get_tree().process_frame
+	top_sticker.pivot_offset = top_sticker.size / 2.0
+	slide_image.pivot_offset = slide_image.size / 2.0
+	bottom_sticker.pivot_offset = bottom_sticker.size / 2.0
+
+	# 1. ПУФ! — Резкий удар верхнего стикера
+	_slam_element(top_sticker, "ПУФ!", Vector2(180, 90), -12.0)
+
+	# 2. БАМ! — Через 0.35 сек впечатывается рисунок по центру
+	await get_tree().create_timer(0.35).timeout
+	if not is_inside_tree(): return
+	_slam_element(slide_image, "БАМ!", album_sheet.size * 0.5, 8.0)
+
+	# 3.  ПАФ! — Медленное нагнетающее приближение к нижнему углу, затем резкий удар догадки
+	if has_guess:
+		await get_tree().create_timer(0.35).timeout
+		if not is_inside_tree(): return
+
+		# Наезжаем альбомом на нижний правый угол (где появится догадка)
+		album_sheet.pivot_offset = Vector2(album_sheet.size.x * 0.85, album_sheet.size.y * 0.9)
+		var zoom_tw = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		zoom_tw.tween_property(album_sheet, "scale", Vector2(1.22, 1.22), 0.55)
+
+		# Интригующее многоточие перед появлением текста
+		var suspense = Label.new()
+		suspense.text = "..."
+		suspense.add_theme_font_size_override("font_size", 52)
+		suspense.add_theme_color_override("font_color", Color("#2D3142"))
+		suspense.add_theme_color_override("font_outline_color", Color.WHITE)
+		suspense.add_theme_constant_override("outline_size", 6)
+		suspense.position = Vector2(album_sheet.size.x - 240, album_sheet.size.y - 110)
+		suspense.z_index = 45
+		album_sheet.add_child(suspense)
+
+		await zoom_tw.finished
+		if is_instance_valid(suspense):
+			suspense.queue_free()
+		if not is_inside_tree(): return
+
+		# Резкий отскок камеры обратно + удар штампа "ПАФ!"
+		var reset_tw = create_tween().set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		reset_tw.tween_property(album_sheet, "scale", Vector2(1.0, 1.0), 0.14)
+		_slam_element(bottom_sticker, "ПАФ!", Vector2(album_sheet.size.x - 180, album_sheet.size.y - 90), -10.0)
 
 func _on_vote_result_received(matched: bool, yes_count: int, total_count: int):
 	votes_count_label.text = "Голосов ЗА: %d из %d" % [yes_count, total_count]
@@ -382,3 +433,43 @@ func _base64_to_texture(base64_str: String) -> ImageTexture:
 	if img.load_jpg_from_buffer(raw) == OK:
 		return ImageTexture.create_from_image(img)
 	return null
+
+# Эффект резкого "штампа" в стиле манги 
+func _slam_element(target: Control, sfx_text: String, sfx_pos: Vector2, angle_deg: float):
+	target.modulate.a = 1.0
+	target.scale = Vector2(1.55, 1.55)
+	target.rotation_degrees = randf_range(-4.0, 4.0)
+
+	var tw = create_tween().set_parallel(true)
+	tw.tween_property(target, "scale", Vector2(1.0, 1.0), 0.12).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	tw.tween_property(target, "rotation_degrees", 0.0, 0.12)
+
+	# Лёгкая встряска всего листа альбома при ударе
+	var orig_pos = album_sheet.position
+	var shake = create_tween()
+	shake.tween_property(album_sheet, "position", orig_pos + Vector2(randf_range(-8, 8), randf_range(-8, 8)), 0.04)
+	shake.tween_property(album_sheet, "position", orig_pos + Vector2(randf_range(-5, 5), randf_range(-5, 5)), 0.04)
+	shake.tween_property(album_sheet, "position", orig_pos, 0.04)
+
+	# Манга-спецэффект ("ПУФ!", "БАМ!", "ПАФ!")
+	var sfx = Label.new()
+	sfx.text = sfx_text
+	sfx.add_theme_font_size_override("font_size", 46)
+	sfx.add_theme_color_override("font_color", Color("#FFBE0B"))
+	sfx.add_theme_color_override("font_outline_color", Color("#1A1A1A"))
+	sfx.add_theme_constant_override("outline_size", 8)
+	sfx.position = sfx_pos
+	sfx.rotation_degrees = angle_deg
+	sfx.scale = Vector2(1.8, 1.8)
+	sfx.z_index = 50
+	album_sheet.add_child(sfx)
+
+	await get_tree().process_frame
+	if not is_instance_valid(sfx): return
+	sfx.pivot_offset = sfx.size / 2.0
+
+	var sfx_tw = create_tween()
+	sfx_tw.tween_property(sfx, "scale", Vector2(1.0, 1.0), 0.1).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	sfx_tw.tween_interval(0.25)
+	sfx_tw.tween_property(sfx, "modulate:a", 0.0, 0.12)
+	sfx_tw.tween_callback(sfx.queue_free)

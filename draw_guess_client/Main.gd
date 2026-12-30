@@ -295,8 +295,8 @@ func _style_tree(node: Node):
 
 	# 5. Кнопки и выпадающие списки (Button, OptionButton)
 	elif node is Button:
-		# Пропускаем кнопки палитры (у них размер 36x36)
-		if node.custom_minimum_size != Vector2(36, 36):
+		# Пропускаем кнопки палитры
+		if node.get_parent().name != "LeftPalette":
 			var base_col = COL_SECONDARY
 			if node.name in ["LoginBtn", "CreateRoomBtn", "StartGameBtn", "SubmitWordBtn", "SubmitDrawBtn", "HostNextBtn", "VoteNoBtn"]:
 				base_col = COL_PRIMARY
