@@ -10,6 +10,7 @@ from passlib.context import CryptContext
 
 from database import engine, Base, get_db
 from models import User
+from words import WORDS_AND_PHRASES as SILLY_PHRASES
 
 app = FastAPI(title="Draw & Guess Whisper Clone API")
 
@@ -65,17 +66,6 @@ async def login(data: AuthRequest, db: AsyncSession = Depends(get_db)):
     return AuthResponse(user_id=user.id, username=user.username, avatar_id=user.avatar_id)
 
 # --- Игровая логика комнат (Режим Телефон) ---
-SILLY_PHRASES = [
-    "Скрипучая дверь", "Взрыв на фоне заката", "Бег Наруто", "Лунная тень",
-    "Грустный пельмень в джакузи", "Кот-программист уронил прод", "Голубь-культурист",
-    "Пингвин на скейтборде в пустыне", "Бабушка паркурит через забор",
-    "Кактус обнимает воздушный шарик", "Скелет пьёт молоко через трубочку",
-    "Таракан в смокинге", "Енот ворует вай-фай", "Спящий вулкан в носках",
-    "Капибара в горячих источниках", "Утка-детектив ищет улики",
-    "Холодильник убегает от диеты", "Рыба на велосипеде", "Дракон чихает конфетти",
-    "НЛО похищает корову, но она тяжёлая", "Снеговик в сауне", "Мопс в костюме балерины",
-    "Чайник закипает от злости", "Бобёр строит небоскрёб", "Страус спрятал голову в бетон"
-]
 
 class Room:
     def __init__(self, code: str, host_id: str):
