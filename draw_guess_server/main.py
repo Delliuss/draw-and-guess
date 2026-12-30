@@ -119,12 +119,17 @@ class Room:
         self.turn_submissions.clear()
         self.state = "CHOOSE_PHRASE"
 
-        pool = SILLY_PHRASES.copy()
-        random.shuffle(pool)
+        words_pool = random.sample(HARD_WORDS, len(HARD_WORDS))
+        phrases_pool = random.sample(SILLY_PHRASES, len(SILLY_PHRASES))
+
         for idx, pid in enumerate(self.player_order):
-            choices = pool[idx * 3 : (idx + 1) * 3]
-            if len(choices) < 3:
-                choices = random.sample(SILLY_PHRASES, 3)
+            # Чередуем 50/50: половине игроков даём 2 слова + 1 фразу, половине — 1 слово + 2 фразы
+            if idx % 2 == 0:
+                choices = [words_pool.pop(), words_pool.pop(), phrases_pool.pop()]
+            else:
+                choices = [words_pool.pop(), phrases_pool.pop(), phrases_pool.pop()]
+            random.shuffle(choices)
+
             await self.players[pid]["ws"].send_json({
                 "type": "phase_change",
                 "phase": "CHOOSE_PHRASE",
