@@ -15,8 +15,8 @@ var mod_invisible_ink: bool = false
 var mod_limited_ink: bool = false
 var mod_blind_mode: bool = false
 
-var max_ink: float = 3000.0 # Запас пикселей длины линии
-var current_ink: float = 3000.0
+var max_ink: float = 7000.0 # Запас пикселей длины линии
+var current_ink: float = 7000.0
 
 # Хранилище штрихов и заливок: [{"type": "stroke"|"fill", ...}]
 var strokes: Array = []

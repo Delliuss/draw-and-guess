@@ -50,6 +50,8 @@ func _ready():
 	_style_tree(root)
 
 	_setup_options()
+	avatar_select.get_popup().add_theme_constant_override("icon_max_width", 48)
+
 	_connect_signals()
 	_show_screen(auth_screen)
 

@@ -28,7 +28,12 @@ const AVATARS = [
 	preload("res://Assets/Биба.jpeg"),
 	preload("res://Assets/Боба.jpeg"),
 	preload("res://Assets/ня.jpeg"),
-	preload("res://Assets/Пупси.jpeg")
+	preload("res://Assets/Пупси.jpeg"),
+	preload("res://Assets/АркадийПаровозов.jpg"),
+	preload("res://Assets/>3.jpeg"),
+	preload("res://Assets/саша.jpg"),
+	preload("res://Assets/маша.jpg"),
+	preload("res://Assets/лева.jpg")
 ]
 
 func get_avatar_texture(id: int) -> Texture2D:

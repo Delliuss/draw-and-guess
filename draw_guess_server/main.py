@@ -355,13 +355,14 @@ async def websocket_endpoint(websocket: WebSocket, room_code: str, player_id: st
                     "votes": room.showcase_votes,
                     "scores": room.scores
                 })
-                
+
             elif action == "lobby_draw":
-                # Рассылаем штрих всем игрокам в комнате (включая или исключая отправителя)
-                await manager.broadcast(room_code, {
-                    "type": "lobby_draw",
-                    "points": data.get("points", [])
-                })
+                for pid, p in room.players.items():
+                    if pid != player_id:
+                        await p["ws"].send_json({
+                            "type": "lobby_draw",
+                            "points": data.get("points", [])
+                        })
 
 
      
