@@ -17,16 +17,16 @@ extends Control
 @onready var room_code_input = $MenuScreen/VBox/JoinBox/RoomCodeInput
 
 # Элементы лобби
-@onready var room_code_label = $LobbyScreen/HBox/LeftColumn/RoomCodeLabel
-@onready var players_list = $LobbyScreen/HBox/LeftColumn/PlayersList
-@onready var rounds_opt = $LobbyScreen/HBox/RightColumn/RoundsOption
-@onready var draw_time_opt = $LobbyScreen/HBox/RightColumn/DrawTimeOption
-@onready var guess_time_opt = $LobbyScreen/HBox/RightColumn/GuessTimeOption
-@onready var inv_ink_chk = $LobbyScreen/HBox/RightColumn/InvisibleInkCheck
-@onready var lim_ink_chk = $LobbyScreen/HBox/RightColumn/LimitedInkCheck
-@onready var no_eraser_chk = $LobbyScreen/HBox/RightColumn/NoEraserCheck
-@onready var blind_mode_chk = $LobbyScreen/HBox/RightColumn/BlindModeCheck
-@onready var start_game_btn = $LobbyScreen/HBox/RightColumn/StartGameBtn
+@onready var room_code_label = $LobbyScreen/LobbyCanvas/HBox/LeftColumn/RoomCodeLabel
+@onready var players_list = $LobbyScreen/LobbyCanvas/HBox/LeftColumn/PlayersList
+@onready var rounds_opt = $LobbyScreen/LobbyCanvas/HBox/RightColumn/RoundsOption
+@onready var draw_time_opt = $LobbyScreen/LobbyCanvas/HBox/RightColumn/DrawTimeOption
+@onready var guess_time_opt = $LobbyScreen/LobbyCanvas/HBox/RightColumn/GuessTimeOption
+@onready var inv_ink_chk = $LobbyScreen/LobbyCanvas/HBox/RightColumn/InvisibleInkCheck
+@onready var lim_ink_chk = $LobbyScreen/LobbyCanvas/HBox/RightColumn/LimitedInkCheck
+@onready var no_eraser_chk = $LobbyScreen/LobbyCanvas/HBox/RightColumn/NoEraserCheck
+@onready var blind_mode_chk = $LobbyScreen/LobbyCanvas/HBox/RightColumn/BlindModeCheck
+@onready var start_game_btn = $LobbyScreen/LobbyCanvas/HBox/RightColumn/StartGameBtn
 
 var is_host: bool = false
 var round_counts = [1, 2, 3]
@@ -83,7 +83,7 @@ func _connect_signals():
 	$MenuScreen/VBox/CreateRoomBtn.pressed.connect(_on_create_room_pressed)
 	$MenuScreen/VBox/JoinBox/JoinRoomBtn.pressed.connect(_on_join_room_pressed)
 
-	$LobbyScreen/HBox/LeftColumn/LeaveLobbyBtn.pressed.connect(func():
+	$LobbyScreen/LobbyCanvas/HBox/LeftColumn/LeaveLobbyBtn.pressed.connect(func():
 		Network.leave_room()
 		_show_screen(menu_screen)
 	)
@@ -148,6 +148,9 @@ func _on_room_entered(code: String):
 	room_code_label.text = "КОД КОМНАТЫ: " + code
 	if Network.current_room != code:
 		Network.connect_to_room(code)
+	if $LobbyScreen.has_node("LobbyCanvas"):
+		$LobbyScreen/LobbyCanvas.clear_all()
+
 	_show_screen(lobby_screen)
 
 func _on_lobby_updated(players: Array, settings: Dictionary):
