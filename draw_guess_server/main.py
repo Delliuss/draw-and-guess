@@ -10,7 +10,7 @@ from passlib.context import CryptContext
 
 from database import engine, Base, get_db
 from models import User
-from words import WORDS_AND_PHRASES as SILLY_PHRASES
+from words import HARD_WORDS, SILLY_PHRASES
 
 app = FastAPI(title="Draw & Guess Whisper Clone API")
 
